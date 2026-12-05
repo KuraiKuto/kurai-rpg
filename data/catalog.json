@@ -1,0 +1,116 @@
+{
+  "actors": {
+    "kurai": {
+      "sheets": "art/sprites/kurai-{facing}.png",
+      "cell": 352,
+      "columns": 4,
+      "anchor": [176, 336],
+      "walk": [0, 1, 2, 3, 4, 5],
+      "idle": 6,
+      "blink": 7,
+      "radius": 0.28,
+      "speed": 2.5,
+      "stride": 1.875
+    }
+  },
+  "life": {
+    "cat": {
+      "asleep": {"image": "art/sprites/cat-asleep.png", "cell": [134, 101], "anchor": [66, 79], "frames": 1},
+      "sit": {"image": "art/sprites/cat-sit.png", "cell": [176, 160], "anchor": [88, 148], "frames": 4, "pace": 0.23},
+      "walk-se": {"image": "art/sprites/cat-walk-se.png", "cell": [224, 176], "anchor": [112, 144], "frames": 6, "pace": 0.125},
+      "walk-ne": {"image": "art/sprites/cat-walk-ne.png", "cell": [224, 176], "anchor": [112, 144], "frames": 6, "pace": 0.125},
+      "radius": 0.18,
+      "speed": 1.15
+    },
+    "gull": {
+      "standing": {"image": "art/sprites/gull-standing.png", "cell": [112, 111], "anchor": [45, 99], "frames": 1},
+      "takeoff-se": {"image": "art/sprites/gull-takeoff-se.png", "cell": [352, 256], "anchor": [176, 232], "frames": 4, "pace": 0.17},
+      "takeoff-ne": {"image": "art/sprites/gull-takeoff-ne.png", "cell": [352, 256], "anchor": [176, 232], "frames": 4, "pace": 0.17},
+      "flight-se": {"image": "art/sprites/gull-flight-se.png", "cell": [352, 320], "anchor": [176, 160], "frames": 6, "pace": 0.115},
+      "flight-ne": {"image": "art/sprites/gull-flight-ne.png", "cell": [352, 320], "anchor": [176, 160], "frames": 6, "pace": 0.115},
+      "launch": 95,
+      "height": 320,
+      "speed": 4.6
+    },
+    "effects": {
+      "smoke": {"image": "art/sprites/chimney-smoke.png", "cell": [208, 288], "anchor": [104, 276], "frames": 6, "pace": 0.23},
+      "leaf": {"image": "art/sprites/maple-leaf-fall.png", "cell": [80, 136], "anchor": [40, 128], "frames": 6, "pace": 0.165},
+      "dust": {"image": "art/sprites/foot-dust.png", "cell": [144, 88], "anchor": [126, 78], "frames": 4, "pace": 0.11},
+      "ring": {"image": "art/sprites/water-ring.png", "cell": [200, 104], "anchor": [100, 52], "frames": 4, "pace": 0.225}
+    },
+    "words": {
+      "tok": {"image": "art/sprites/sfx-tok.png", "anchor": [56, 55]},
+      "tap": {"image": "art/sprites/sfx-tap.png", "anchor": [40.5, 47]},
+      "earth": {"image": "art/sprites/sfx-tap.png", "anchor": [40.5, 47]},
+      "crunch": {"image": "art/sprites/sfx-crunch.png", "anchor": [96, 62]},
+      "fshh": {"image": "art/sprites/sfx-fshh.png", "anchor": [89.5, 72]},
+      "shhh": {"image": "art/sprites/sfx-shhh.png", "anchor": [117, 65]},
+      "splash": {"image": "art/sprites/sfx-splash.png", "anchor": [109.5, 80]},
+      "meow": {"image": "art/sprites/sfx-meow.png", "anchor": [79, 43]},
+      "purr": {"image": "art/sprites/sfx-purr.png", "anchor": [63.5, 49]},
+      "skree": {"image": "art/sprites/sfx-skree.png", "anchor": [100, 83]},
+      "ting": {"image": "art/sprites/sfx-ting.png", "anchor": [59.5, 58]},
+      "dong": {"image": "art/sprites/sfx-DONG.png", "anchor": [208, 131]}
+    }
+  },
+  "grounds": {
+    "quay-paving": {"image": "art/tiles/quay-paving.png", "face": "art/tiles/quay-wall.png", "step": "art/tiles/stone-step.png", "footstep": "tap"},
+    "packed-earth": {"image": "art/tiles/packed-earth.png", "face": "art/tiles/dry-stone-wall.png", "step": "art/tiles/stone-step.png", "footstep": "earth", "dust": true},
+    "grass": {"image": "art/tiles/grass.png", "face": "art/tiles/grass-bank.png", "step": "art/tiles/stone-step.png", "footstep": "fshh"},
+    "sand": {"image": "art/tiles/sand.png", "footstep": "crunch", "dust": true},
+    "pier-planks": {"image": "art/tiles/pier-planks.png", "tone": 0.5, "step": "art/tiles/wooden-step.png", "footstep": "tok"},
+    "sea": {"image": "art/tiles/sea.png", "shore": true}
+  },
+  "things": {
+    "well": {"image": "art/sprites/well.png", "anchor": [292, 660], "footprint": [-2, -2, 0, 0], "solid": [{"circle": [-1, -1, 0.8]}]},
+    "forge": {"image": "art/sprites/forge.png", "light": "art/sprites/forge-light.png", "flicker": 0.3, "anchor": [730, 1297], "footprint": [-5, -4, 0, 0], "solid": [{"box": [-5, -4, 0, 0]}], "smoke": [602, 60]},
+    "tea-house": {"image": "art/sprites/tea-house.png", "light": "art/sprites/tea-house-light.png", "anchor": [605, 1046], "footprint": [-4, -5, 0, 0], "solid": [{"box": [-4, -5, 0, 0]}], "hangs": [{"shape": [[1068, 410], [1080, 410], [1080, 443], [1100, 446], [1116, 470], [1117, 500], [1104, 524], [1088, 534], [1060, 534], [1044, 524], [1034, 500], [1035, 470], [1050, 446], [1068, 443]], "pivot": [1074, 408], "swing": 0.06}]},
+    "grocery": {"image": "art/sprites/grocery.png", "light": "art/sprites/grocery-light.png", "anchor": [603, 1030], "footprint": [-4, -4, 0, 0], "solid": [{"box": [-4, -4, 0, 0]}]},
+    "dojo": {"image": "art/sprites/dojo.png", "light": "art/sprites/dojo-light.png", "anchor": [875, 1324], "footprint": [-6, -5, 0, 0], "solid": [{"box": [-6, -5, 0, 0]}]},
+    "fishers-house": {"image": "art/sprites/fishers-house.png", "light": "art/sprites/fishers-house-light.png", "anchor": [732, 1023], "footprint": [-5, -4, 0, 0], "solid": [{"box": [-5, -4, 0, 0]}]},
+    "laundry-house": {"image": "art/sprites/laundry-house.png", "light": "art/sprites/laundry-house-light.png", "anchor": [478, 929], "footprint": [-3, -4, 0, 0], "solid": [{"box": [-3, -4, 0, 0]}]},
+    "chime-house": {"image": "art/sprites/chime-house.png", "light": "art/sprites/chime-house-light.png", "anchor": [478, 841], "footprint": [-3, -4, 0, 0], "solid": [{"box": [-3, -4, 0, 0]}], "chime": [661, 445]},
+    "woodpile-house": {"image": "art/sprites/woodpile-house.png", "light": "art/sprites/woodpile-house-light.png", "anchor": [606, 916], "footprint": [-4, -3, 0, 0], "solid": [{"box": [-4, -3, 0, 0]}]},
+    "thatched-house": {"image": "art/sprites/thatched-house.png", "light": "art/sprites/thatched-house-light.png", "anchor": [631, 870], "footprint": [-4, -3, 0, 0], "solid": [{"box": [-4, -3, 0, 0]}], "smoke": [556, 32]},
+    "garden-house": {"image": "art/sprites/garden-house.png", "light": "art/sprites/garden-house-light.png", "anchor": [604, 971], "footprint": [-4, -4, 0, 0], "solid": [{"box": [-4, -4, 0, 0]}]},
+    "shrine": {"image": "art/sprites/shrine.png", "light": "art/sprites/shrine-light.png", "anchor": [552, 1014], "footprint": [-4, -3, 0, 0], "solid": [{"box": [-4, -3, 0, 0]}]},
+    "torii": {"image": "art/sprites/torii.png", "anchor": [452, 920], "footprint": [-3, -0.4, 0, 0], "solid": [{"circle": [-0.4, -0.2, 0.18]}, {"circle": [-2.6, -0.2, 0.18]}]},
+    "bell-tower": {"image": "art/sprites/bell-tower.png", "anchor": [338, 796], "footprint": [-2, -2, 0, 0], "solid": [{"box": [-1.9, -1.9, -0.1, -0.1]}], "bell": [345, 495]},
+    "old-tree": {"image": "art/sprites/old-tree.png", "anchor": [656, 1178], "solid": [{"circle": [0, 0, 0.62]}]},
+    "fishing-boat": {"image": "art/sprites/fishing-boat.png", "light": "art/sprites/fishing-boat-light.png", "flicker": 0.16, "anchor": [548, 569], "footprint": [-4, -1.5, 0, 0], "floats": true, "hangs": [{"shape": [[630, 186], [648, 186], [676, 215], [676, 300], [604, 300], [604, 215]], "pivot": [639, 184], "swing": 0.11}]},
+    "sailboat": {"image": "art/sprites/sailboat.png", "anchor": [266, 931], "footprint": [-1.7, -5, 0, 0], "floats": true},
+    "rowboat": {"image": "art/sprites/rowboat.png", "anchor": [369, 289], "footprint": [-2.6, -1.1, 0, 0], "solid": [{"box": [-2.5, -1, -0.1, -0.1]}]},
+    "mooring-post": {"image": "art/sprites/mooring-post.png", "anchor": [64, 250], "solid": [{"circle": [0, 0, 0.14]}]},
+    "crate": {"image": "art/sprites/crate.png", "anchor": [165, 161], "solid": [{"box": [-0.4, -0.4, 0.4, 0.4]}], "cosy": [0.62, 0.2]},
+    "bench": {"image": "art/sprites/bench.png", "anchor": [243, 265], "footprint": [-1.6, -0.5, 0, 0], "solid": [{"box": [-1.6, -0.5, 0, 0]}], "cosy": [-0.8, 0.26]},
+    "training-post": {"image": "art/sprites/training-post.png", "anchor": [69, 370], "solid": [{"circle": [0, 0, 0.2]}]},
+    "fish-rack": {"image": "art/sprites/fish-rack.png", "anchor": [305, 433], "footprint": [-2.2, -0.5, 0, 0], "solid": [{"box": [-2.2, -0.4, 0, -0.1]}]},
+    "noodle-shop": {
+      "image": "art/sprites/noodle-shop.png",
+      "light": "art/sprites/noodle-shop-light.png",
+      "anchor": [560, 1328],
+      "footprint": [-4, -5, 0, 0],
+      "solid": [{"box": [-4, -5, 0, 0]}],
+      "cosy": [0.3, -1.6]
+    },
+    "crooked-pine": {"image": "art/sprites/crooked-pine.png", "anchor": [406, 803], "solid": [{"circle": [0.17, -0.17, 0.4]}], "sway": 0.006},
+    "maple": {"image": "art/sprites/maple.png", "anchor": [383, 724], "solid": [{"circle": [0, 0, 0.35]}], "sway": 0.009, "leaves": [470, 330, 380, 150]},
+    "willow": {"image": "art/sprites/willow.png", "anchor": [524, 841], "solid": [{"circle": [0, 0, 0.4]}], "sway": 0.014},
+    "bamboo": {"image": "art/sprites/bamboo.png", "anchor": [263, 633], "solid": [{"circle": [0, 0, 0.35]}], "sway": 0.04},
+    "bush": {"image": "art/sprites/bush.png", "anchor": [142, 159], "solid": [{"circle": [0, 0, 0.4]}], "sway": 0.022, "cosy": [0.42, 0.42]},
+    "tall-grass": {"image": "art/sprites/tall-grass.png", "anchor": [65, 143], "sway": 0.11},
+    "flowers": {"image": "art/sprites/flowers.png", "anchor": [53, 95], "sway": 0.09},
+    "rock": {"image": "art/sprites/rock.png", "anchor": [104, 95], "solid": [{"circle": [0, 0, 0.4]}], "cosy": [0.45, 0.4]},
+    "stepping-stone": {"image": "art/sprites/stepping-stone.png", "anchor": [72, 30], "flat": true},
+    "post-lantern": {"image": "art/sprites/post-lantern.png", "light": "art/sprites/post-lantern-light.png", "anchor": [74, 519], "solid": [{"circle": [0, 0, 0.2]}], "hangs": [{"shape": [[146, 56], [171, 54], [172, 92], [186, 97], [236, 138], [236, 280], [84, 280], [84, 138], [132, 97], [143, 92]], "pivot": [157, 52], "swing": 0.075}]},
+    "stone-lantern": {"image": "art/sprites/stone-lantern.png", "light": "art/sprites/stone-lantern-light.png", "anchor": [108, 295], "solid": [{"circle": [0, 0, 0.32]}], "cosy": [0.38, 0.38]},
+    "barrel": {"image": "art/sprites/barrel.png", "anchor": [82, 182], "solid": [{"circle": [0, 0, 0.3]}], "cosy": [0.37, 0.37]},
+    "bucket": {"image": "art/sprites/bucket.png", "anchor": [40, 97], "solid": [{"circle": [0, 0, 0.15]}]},
+    "jar": {"image": "art/sprites/jar.png", "anchor": [64, 131], "solid": [{"circle": [0, 0, 0.22]}]},
+    "basket": {"image": "art/sprites/basket.png", "anchor": [103, 91], "solid": [{"circle": [0, 0, 0.35]}], "cosy": [0.42, 0.4]},
+    "fishing-net": {"image": "art/sprites/fishing-net.png", "anchor": [129, 102], "flat": true, "cosy": [0, 0.05]},
+    "rope-coil": {"image": "art/sprites/rope-coil.png", "anchor": [57, 41], "flat": true, "cosy": [0.36, 0.2]},
+    "cat-asleep": {"image": "art/sprites/cat-asleep.png", "anchor": [66, 79], "solid": [{"circle": [0, 0, 0.18]}], "alive": "cat"},
+    "gull-standing": {"image": "art/sprites/gull-standing.png", "anchor": [45, 99], "solid": [{"circle": [0, 0, 0.12]}], "alive": "gull"}
+  }
+}

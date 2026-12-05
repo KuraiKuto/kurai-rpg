@@ -1,0 +1,52 @@
+{
+  "name": "The noodle shop quay",
+  "ground": {
+    "legend": {
+      ".": null,
+      "q": {"ground": "quay-paving"},
+      "g": {"ground": "grass", "level": 3},
+      "^": {"ground": "quay-paving", "stairs": {"up": "ne", "rise": 3}},
+      "~": {"ground": "sea", "level": -4, "walk": false}
+    },
+    "rows": [
+      "....gggggqq~~~~",
+      "....gggggqq~~~~",
+      "....gggggqq~~~~",
+      "....gggggqq~~~~",
+      "qqqqqq^^qqq~~~~",
+      "qqqqqqqqqqq~~~~",
+      "qqqqqqqqqqq~~~~",
+      "qqqqqqqqqqq~~~~",
+      "qqqqqqqqqqq~~~~",
+      "qqqqqqqqqqq~~~~",
+      "qqqqqqqqqqq~~~~",
+      "qqqqqqqqqqq~~~~",
+      "qqqqqqqqqqq~~~~",
+      "~~~~~~~~~~~~~~~",
+      "~~~~~~~~~~~~~~~"
+    ]
+  },
+  "things": [
+    {"kind": "noodle-shop", "x": 4, "y": 9, "late": true},
+    {"kind": "post-lantern", "x": 5.2, "y": 8.7, "late": true},
+
+    {"kind": "stepping-stone", "x": 4.7, "y": 6.5},
+    {"kind": "stepping-stone", "x": 5.5, "y": 6.58},
+    {"kind": "stepping-stone", "x": 6.3, "y": 6.44},
+    {"kind": "stepping-stone", "x": 7.1, "y": 6.56},
+    {"kind": "stepping-stone", "x": 7.9, "y": 6.46},
+    {"kind": "stepping-stone", "x": 8.7, "y": 6.57},
+    {"kind": "stepping-stone", "x": 9.5, "y": 6.5},
+
+    {"kind": "barrel", "x": 4.42, "y": 4.55},
+    {"kind": "barrel", "x": 4.5, "y": 5.2},
+    {"kind": "barrel", "x": 10.35, "y": 9.6},
+    {"kind": "barrel", "x": 10.4, "y": 10.3},
+
+    {"kind": "crooked-pine", "x": 5.1, "y": 2.3},
+    {"kind": "bush", "x": 4.5, "y": 3.3},
+    {"kind": "rock", "x": 5.5, "y": 3.4},
+    {"kind": "bush", "x": 4.6, "y": 1.2}
+  ],
+  "start": {"x": 7.1, "y": 6.56, "facing": "se"}
+}

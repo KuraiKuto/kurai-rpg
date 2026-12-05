@@ -1,0 +1,173 @@
+:root {
+  /* The paper of art/look.png. The canvas is drawn in black on white and
+     multiplied onto it, so every white in the art becomes this paper. */
+  --paper: #fbf1dd;
+  --ink: #111;
+  color-scheme: light;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--paper);
+}
+
+body {
+  position: fixed;
+  inset: 0;
+}
+
+#view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  mix-blend-mode: multiply;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+/* The screentone of the night, printed over the picture (src/night.js). */
+#tone {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+#notice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  max-width: 80vw;
+  font: 15px/1.5 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: var(--ink);
+  text-align: center;
+}
+
+/* Sound on or off: a small brush drawing in the corner, out of the thumb's way. */
+#mute {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  padding: 7px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#mute svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#mute .horn {
+  fill: currentColor;
+  stroke-width: 1.2;
+}
+
+#mute .cross,
+#mute[aria-pressed="true"] .waves {
+  display: none;
+}
+
+#mute[aria-pressed="true"] .cross {
+  display: inline;
+}
+
+#mute[aria-pressed="true"] {
+  color: color-mix(in srgb, var(--ink) 62%, var(--paper));
+}
+
+#mute:hover {
+  background: var(--paper);
+}
+
+#mute:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The hour: the sun, or the moon, on its way from one end of the horizon to
+   the other. Holding it moves the clock forward. */
+#hour {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  width: 68px;
+  height: 44px;
+  padding: 3px 5px 2px;
+  border: 0;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#hour svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#hour .sun path:first-child {
+  fill: var(--paper);
+}
+
+#hour .moon {
+  fill: currentColor;
+  stroke-width: 1;
+}
+
+#hour .moon,
+#hour.night .sun {
+  display: none;
+}
+
+#hour.night .moon {
+  display: inline;
+}
+
+#hour:hover,
+#hour:active {
+  background: var(--paper);
+}
+
+#hour:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
