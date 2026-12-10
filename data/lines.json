@@ -1,0 +1,299 @@
+{
+  "hours": {
+    "morning": [5, 11],
+    "day": [11, 17],
+    "evening": [17, 21.5],
+    "night": [21.5, 5]
+  },
+  "people": {
+    "cook": {
+      "name": "The cook",
+      "work": {
+        "morning": [
+          "Morning, Kurai! The broth has been on since before the gulls were up.",
+          "First bowl of the day is the best one. Don't tell the second bowl.",
+          "My lamp goes out last of all. Somebody has to feed the lamplighter."
+        ],
+        "day": [
+          "Sit anywhere you like. Well, either stool.",
+          "The cat has its eye on my fish stock again. I admire the ambition.",
+          "Noodles are like the tide. Miss them now and they come round again."
+        ],
+        "evening": [
+          "The keeper's out with the pole. That's when the broth tastes best.",
+          "The smith eats for two and pays for one and a half. I let it go.",
+          "Smell that? That's the whole street deciding it's hungry."
+        ],
+        "night": [
+          "Still up? So am I. The pot never really sleeps.",
+          "Quiet tonight. You can hear the sea thinking.",
+          "Late bowls are for fishers and for people who can't sleep. Which are you?"
+        ]
+      },
+      "hang": [
+        "Curtain's going up. Give me a moment and there'll be broth.",
+        "Red out front means the pot's on. That's the whole sign."
+      ],
+      "fold": [
+        "Curtain's coming in. The last bowl's been eaten, and I ate it.",
+        "That's the day folded. Come back when it's hanging again."
+      ],
+      "to well": [
+        "Off to the well. Broth is mostly water, and mostly carrying.",
+        "Walk with me if you like. The bucket doesn't say much."
+      ],
+      "well": [
+        "Best water on the hill. I'd tell you why, but then you'd open a shop.",
+        "I stand here longer than the bucket needs. It's the only quiet I get."
+      ],
+      "to grocery": [
+        "Spring onions. I'm out, and a bowl without them is only hot water with opinions.",
+        "To the grocer's, before the good leeks are gone."
+      ],
+      "grocery": [
+        "I squeeze every radish. The grocer has stopped objecting.",
+        "Look at those leeks! That's tomorrow's broth, standing right there."
+      ],
+      "to rack": [
+        "Going to see what the fisher's hung up. A cook should meet supper beforehand."
+      ],
+      "rack": [
+        "Dried properly, a fish keeps till winter. Mine never last the week.",
+        "I come to look at the catch. Mostly I come to smell it."
+      ],
+      "with fisher": [
+        "We're haggling. It's been going on eleven years.",
+        "The fisher says six. I count five and a small one."
+      ],
+      "with smith": [
+        "The smith's on the second bowl. Don't stand between them.",
+        "I feed the smith, the smith mends my ladle. Nobody has kept count since spring."
+      ],
+      "with keeper": [
+        "The keeper takes the broth with no fish in it. I make it with love all the same."
+      ],
+      "to work": [
+        "Back to the pot. It sulks when I'm gone.",
+        "Can't stop long. Something is always about to boil."
+      ],
+      "walking": [
+        "Can't stop long. Something is always about to boil."
+      ],
+      "home": [
+        "We're closed! …Oh, it's you. Still closed. Sleep well, Kurai.",
+        "The pot's banked and so am I. Morning comes early for noodles.",
+        "I can hear you out there. Go to bed."
+      ]
+    },
+    "smith": {
+      "name": "The smith",
+      "work": {
+        "morning": [
+          "The fire's awake. Give me a minute and I will be too.",
+          "Hear that ring? Good iron. Bad iron goes clunk.",
+          "Mind the sparks, Kurai. They like fur."
+        ],
+        "day": [
+          "Hinges for the dojo today. Nobody ever thanks you for a hinge.",
+          "The fisher wants hooks finer than a whisker. Look at these hands!",
+          "Hot work is good work. Mostly it's hot."
+        ],
+        "evening": [
+          "Coals show their true colour at dusk. Best light there is for a weld.",
+          "One more heat, then noodles. It's always one more heat.",
+          "The keeper says my hammer keeps time for the whole hill. I'll take that."
+        ],
+        "night": [
+          "Late for a fire. One more heat and I bank it.",
+          "You hear the iron better at night. It tells you when it's ready."
+        ]
+      },
+      "to well": [
+        "Even I need water. So does the quench tub."
+      ],
+      "well": [
+        "I drink a bucket, I pour a bucket over my head. Then back to the fire.",
+        "Cold water, hot iron. Everything I know is somewhere between the two."
+      ],
+      "to cook": [
+        "Noodles. Walk fast or talk short.",
+        "The fire's banked and I'm hungry. That's all the news."
+      ],
+      "cook": [
+        "Two bowls. One for each arm.",
+        "Best thing in the village that isn't made of iron."
+      ],
+      "with cook": [
+        "The cook says I pay for one and a half. I say I eat for two. We're both right.",
+        "I'd talk, but the noodles are getting cold."
+      ],
+      "with fisher": [
+        "The fisher wants finer hooks. I want a bigger bowl. Somebody's going home unhappy."
+      ],
+      "with keeper": [
+        "The keeper's come about the hinge on the shrine gate. And to get warm, I think.",
+        "Somebody who lights lamps for a living knows a good fire. We get on."
+      ],
+      "to grocery": [
+        "Charcoal I can make. Pickles I have to buy."
+      ],
+      "grocery": [
+        "Pickled plums. A smith sweats salt, you know.",
+        "I never know what to do with my hands in a shop."
+      ],
+      "to work": [
+        "Back to the anvil. The fire's gone down by now. It always does when I leave.",
+        "Nobody keeps a fire for you. I'll have it roaring again in a minute."
+      ],
+      "to home": [
+        "That's enough of today. The fire's out, and so am I."
+      ],
+      "walking": [
+        "I walk the way I hammer. Slow, and nobody stops me."
+      ],
+      "home": [
+        "Fire's out. Hammer's down. Come back when you hear ringing.",
+        "…I was asleep. I'm going to be again.",
+        "Whatever's broken can stay broken till morning."
+      ]
+    },
+    "fisher": {
+      "name": "The fisher",
+      "work": {
+        "morning": [
+          "Shh. They're just under the pier.",
+          "Tide's turning. Good hour for the net, bad hour for talking.",
+          "The gulls got here first. They always do."
+        ],
+        "day": [
+          "Nothing yet. That's fishing: mostly nothing, then supper.",
+          "The cook wants six by sundown. The sea hasn't agreed to it.",
+          "You walk heavy on these planks, you know. The fish hear it."
+        ],
+        "evening": [
+          "When the water goes orange the little ones come up. Watch.",
+          "One more dip."
+        ],
+        "night": [
+          "Black water, white ripples. At this hour you fish by ear.",
+          "First on the pier, before the gulls. That's the whole secret."
+        ]
+      },
+      "to work": [
+        "Tide won't wait. Neither will I.",
+        "Out to the pier before the gulls take the good spot."
+      ],
+      "to cook": [
+        "Off to the cook's. I sell fish there and buy it back as soup.",
+        "Don't ask how many. Ask the cook, I'll have told the cook more."
+      ],
+      "cook": [
+        "I sell the cook fish and buy it back as soup. Somebody's clever, and it isn't me.",
+        "A bowl, then bed. I'm up before the tide."
+      ],
+      "with cook": [
+        "Six, I said. The cook says five and a small one. A small one is still one.",
+        "We agree on everything but the price."
+      ],
+      "with smith": [
+        "I'm telling the smith about hooks. The smith's telling me about noodles."
+      ],
+      "to rack": [
+        "The catch won't dry itself. Well, it will. But not properly."
+      ],
+      "tend": [
+        "Turn them before the sun does it for you. That's all drying is.",
+        "Mind the cat. It counts them better than I do.",
+        "Sea wind for the salt, sun for the rest. Give it till evening."
+      ],
+      "to home": [
+        "Up before the gulls tomorrow. So that's me done."
+      ],
+      "walking": [
+        "Can't stop. Well, I can. Briefly."
+      ],
+      "home": [
+        "Shh. I'm up before the tide.",
+        "Net's mended, lamp's low. Good night, Kurai.",
+        "If it's about fish, it'll keep till morning."
+      ]
+    },
+    "keeper": {
+      "name": "The keeper",
+      "work": {
+        "morning": [
+          "Good morning, Kurai. The leaves came down again in the night. They always do.",
+          "The old tree was here before the village. I only tidy its doorstep.",
+          "Sweeping is never finished. That's the comfortable part."
+        ],
+        "day": [
+          "Mind the bell. It wakes the whole hill, and every gull on the harbour.",
+          "People climb all these steps to ask for small things. I like that.",
+          "From up here the village looks like something you could carry."
+        ],
+        "evening": [
+          "Nearly time for the bell, and then the pole. I sweep while there's light.",
+          "The stones keep the day's warmth a while. Stay, if you like.",
+          "Listen. That's the bamboo settling for the night."
+        ],
+        "night": [
+          "It's late for a visit. The shrine doesn't mind.",
+          "Quiet enough to hear the sea, all the way up here."
+        ]
+      },
+      "dawn bell": [
+        "Stand back a little. It's louder than it looks.",
+        "Three for the morning. The gulls never forgive me.",
+        "The day doesn't start until somebody says so."
+      ],
+      "dusk bell": [
+        "Three for the evening. Then I fetch the pole.",
+        "The bell first, so everyone knows the lamps are coming."
+      ],
+      "light": [
+        "One at a time, Kurai. A lamp won't be hurried.",
+        "Touch the wick and wait. If you count, it sulks.",
+        "I know this round by heart. My feet know it better.",
+        "Stay close. It's dark until I get there."
+      ],
+      "to grocery": [
+        "Down all those steps for a little rice and a few wicks.",
+        "The shrine runs on rice, incense and lamp oil. I'm out of two."
+      ],
+      "grocery": [
+        "Wicks for the lanterns. I go through them faster than tea.",
+        "The grocer always gives me a plum for the shrine. I always eat it on the way up."
+      ],
+      "to smith": [
+        "A word with the smith. The gate hinge sings, and not in tune."
+      ],
+      "smith": [
+        "I like to watch the fire. It's the one lamp I don't have to light."
+      ],
+      "with smith": [
+        "The smith keeps one fire all day. I keep twenty small ones all night. We compare notes.",
+        "I came about a hinge. I've stayed for the warmth."
+      ],
+      "to well": [
+        "Water for the shrine basin. The well is a long way down, and further back up."
+      ],
+      "well": [
+        "They say the well is older than the shrine. I don't tell the shrine."
+      ],
+      "to work": [
+        "Back up the steps. The leaves will have used the time well."
+      ],
+      "to home": [
+        "All lit. Now I can stop looking up."
+      ],
+      "walking": [
+        "Walk with me a little. I think better on the move."
+      ],
+      "home": [
+        "The lamps are lit and the bell is rung. That's a day.",
+        "Come in the morning. I'll be sweeping, I promise.",
+        "Good night, Kurai. Mind the steps going down."
+      ]
+    }
+  }
+}

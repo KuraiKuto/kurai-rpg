@@ -1,6 +1,7 @@
 // A place, as the game knows it: built from the JSON of data/places, with no
-// drawing in it. It answers three questions. What is the ground here, and how
-// high? What stands where? Where does a walker end up when it tries to move?
+// drawing in it. It answers four questions. What is the ground here, and how
+// high? What stands where? Who lives here, and where do they work? Where does
+// a walker end up when it tries to move?
 
 import {oriented} from '../editor/orientation.js';
 import {SIDES, LEVEL, HALF_H} from './iso.js';
@@ -113,6 +114,41 @@ export class Place {
         this.owner.set(solid, thing);
       }
     }
+
+    // Spots people walk to, by name: {x, y, facing}, or a list of them when
+    // there is room for more than one.
+    this.spots = data.spots || {};
+
+    // The people of the place, each at their work: "who" is one of the
+    // actors of the catalog, (x, y) where their feet are, "flipped" when they
+    // work toward the left of the screen instead of the right. Nobody walks
+    // through them, nor through what they work at: an anvil, a counter.
+    // "home", "guests" and "day" give them a life beyond it (people.js).
+    this.people = [];
+    for (const entry of data.people || []) {
+      const look = catalog.actors?.[entry.who];
+      if (!look || !look.work) throw new Error(`The place has a "${entry.who}", who has no work in the catalog`);
+      const flipped = Boolean(entry.flipped);
+      const person = {
+        who: entry.who, look, flipped,
+        x: entry.x, y: entry.y, z: this.groundAt(entry.x, entry.y) ?? 0,
+        solids: [{x: entry.x, y: entry.y, r: look.radius}], // their body first: it goes where they go
+        home: entry.home || null,     // the doorstep of the house they sleep in
+        guests: entry.guests || [],   // where those who come for a word stand
+        day: (entry.day || []).slice().sort((a, b) => a.from - b.from) // what they do, hour by hour
+      };
+      person.body = person.solids[0];
+      for (const shape of oriented({solid: look.work.solid}, flipped).solid || []) {
+        if (!shape.circle) continue;
+        const [dx, dy, r] = shape.circle;
+        person.solids.push({x: entry.x + dx, y: entry.y + dy, r});
+      }
+      for (const solid of person.solids) {
+        this.solids.push(solid);
+        this.owner.set(solid, person);
+      }
+      this.people.push(person);
+    }
   }
 
   tile(x, y) {
@@ -163,7 +199,8 @@ export class Place {
     }
   }
 
-  pushOut(body, radius, touched = null) {
+  // "solids" is what stands in the way: everything, unless told otherwise.
+  pushOut(body, radius, touched = null, solids = this.solids) {
     for (let pass = 0; pass < 4; pass++) {
       let moved = false;
       const x0 = Math.floor(body.x - radius), x1 = Math.floor(body.x + radius);
@@ -178,7 +215,7 @@ export class Place {
           if (bits & BIT.ne) moved = pushFromBox(body, radius, x, y, x + 1, y) || moved;
         }
       }
-      for (const solid of this.solids) {
+      for (const solid of solids) {
         const hit = solid.r !== undefined
           ? pushFromBox(body, radius + solid.r, solid.x, solid.y, solid.x, solid.y)
           : pushFromBox(body, radius, solid.x0, solid.y0, solid.x1, solid.y1);

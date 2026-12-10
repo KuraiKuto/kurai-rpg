@@ -8,6 +8,8 @@ import {View} from './render.js';
 import {Life} from './life.js';
 import {Sound} from './sound.js';
 import {Hours} from './hours.js';
+import {People, Villager} from './people.js';
+import {Bubbles} from './bubble.js';
 import {project, screenToWorldDirection} from './iso.js';
 
 const ARRIVE = 0.08; // tiles: close enough to the finger to stop
@@ -16,6 +18,7 @@ const STROLL = 0.45; // of full speed: with Shift held, or with the finger close
 const SOFTEST = 1.5; // device pixels per CSS pixel: never less sharp than this, to keep up
 const CLOSE = 230;   // source pixels from the feet to the finger: nearer than this is a stroll
 const FAR = 430;     // and further than this, full speed
+const SPEAK = ['Space', 'Enter', 'KeyE']; // the keys that speak to someone
 
 async function readJson(path) {
   const response = await fetch(path);
@@ -64,7 +67,9 @@ async function start() {
   const query = new URLSearchParams(location.search);
   const wanted = query.get('place') || 'village';
   if (!/^[\w-]+$/.test(wanted)) throw new Error('That is not the name of a place');
-  const [catalog, data] = await Promise.all([readJson('data/catalog.json'), readJson(`data/places/${wanted}.json`)]);
+  const [catalog, data, script] = await Promise.all([
+    readJson('data/catalog.json'), readJson(`data/places/${wanted}.json`), readJson('data/lines.json')
+  ]);
 
   const preview = query.has('desk') && window.frameElement?.villageDraft;
   const place = new Place(preview?.file === wanted ? preview.data : data, catalog);
@@ -73,6 +78,8 @@ async function start() {
   const art = await loadArt([
     ...Actor.sheetsOf(look),
     ...place.things.map(thing => thing.image),
+    // Those who live in the place: standing two ways, and at their job.
+    ...Villager.sheetsFor(place),
     // What lights up in the evening: the -light.png of a house or a lantern.
     ...(alive ? place.things.map(thing => thing.traits.light).filter(Boolean) : []),
     ...place.slabs.flatMap(slab => {
@@ -88,12 +95,31 @@ async function start() {
   const life = alive ? new Life(place, catalog, art, sound) : null;
   const asked = Number(query.get('hour'));
   const hours = alive ? new Hours(query.has('hour') && Number.isFinite(asked) ? asked : 9) : null;
+  // Those of the place, and what they say (data/lines.json). Their day is
+  // caught up with here, before the view asks which lamps they have lit.
+  const people = place.people.length ? new People(place, art, script, {sound, life, hours}) : null;
   const view = new View(canvas, place, art, catalog, {
     guides: query.has('guides'), debug: query.has('debug'), life, hours, tone: document.querySelector('#tone')
   });
   const input = new Input(canvas);
   const player = new Actor(look, preview?.file === wanted ? preview.at : place.start);
   player.z = player.ground = place.groundAt(player.x, player.y) ?? 0;
+
+  // A key, or a click or a finger on someone who could answer, on the three
+  // dots over their head or on their bubble, makes them speak.
+  const bubbles = new Bubbles(document.querySelector('#talk'), view, document.querySelector('#said'));
+  const hourNow = () => hours ? hours.hour : 9;
+  if (people) {
+    input.claim = (x, y) => {
+      const villager = bubbles.press(x, y);
+      return Boolean(villager) && people.speak(villager, hourNow());
+    };
+    addEventListener('keydown', event => {
+      if (!SPEAK.includes(event.code) || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.target instanceof HTMLButtonElement) return; // the key is for the button it is on
+      if (people.speak(null, hourNow())) event.preventDefault();
+    });
+  }
 
   // Where the player wants to go: a direction in the world, as long as the
   // pace they want, from a stroll to full speed.
@@ -191,6 +217,8 @@ async function start() {
       hold('finger', true);
     });
     for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) dial.addEventListener(end, () => hold('finger', false));
+    // A finger leaves the sun as it found it: the keys go on speaking to the village, not to the button.
+    dial.addEventListener('pointerup', () => dial.blur());
     dial.addEventListener('keydown', event => { if (event.code === 'Space' || event.code === 'Enter') hold('button', true); });
     dial.addEventListener('keyup', () => hold('button', false));
     dial.addEventListener('contextmenu', event => event.preventDefault());
@@ -255,6 +283,10 @@ async function start() {
     if (!view.scale) view.look(player, 0);
     const t0 = performance.now();
     player.update(dt, intent(), place);
+    if (people) {
+      people.update(dt, player);
+      view.company = people.talk ? people.talk.villager : null;
+    }
     if (hours) {
       hours.update(dt);
       showHour();
@@ -262,14 +294,15 @@ async function start() {
     if (life) life.update(dt, player);
     view.look(player, dt);
     const t1 = performance.now();
-    view.draw([player]);
+    view.draw([player], people ? people.shown : [], people ? people.props : []);
+    bubbles.draw(people, player, dt);
     keepUp(elapsed, now, t1 - t0, performance.now() - t1);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   // For the console, and for checking the game from outside.
-  window.kurai = {place, player, view, input, life, sound, pace, hours};
+  window.kurai = {place, player, view, input, life, sound, pace, hours, people, bubbles};
 }
 
 start().catch(error => {

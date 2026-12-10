@@ -9,6 +9,18 @@ const SHEET = {
   se: ['se', false], s: ['s', false], sw: ['se', true], w: ['e', true],
   nw: ['ne', true], n: ['n', false], ne: ['ne', false], e: ['e', false]
 };
+// A villager is drawn two ways only, to the bottom right and to the top
+// right: the catalog says so with "facings": ["se", "ne"]. The ways between
+// take the nearer of the two.
+const DIAGONAL = {
+  se: ['se', false], s: ['se', false], sw: ['se', true], w: ['se', true],
+  nw: ['ne', true], n: ['ne', true], ne: ['ne', false], e: ['ne', false]
+};
+export const sheetOf = (look, facing) => (look.facings && !look.facings.includes('s') ? DIAGONAL : SHEET)[facing];
+
+// The size of a cell of a look's sheets: a square for Kurai ("cell": 352),
+// wider than tall for the villagers ("cell": [512, 384]).
+export const cellOf = look => Array.isArray(look.cell) ? look.cell : [look.cell, look.cell];
 
 const IDLE_OPEN = 2.85;  // seconds with the eyes open
 const IDLE_BLINK = 0.15; // then a blink
@@ -85,7 +97,7 @@ export class Actor {
 
   // Which cell of which sheet to draw now.
   pose() {
-    const [sheet, mirrored] = SHEET[COMPASS[this.facing]];
+    const [sheet, mirrored] = sheetOf(this.look, COMPASS[this.facing]);
     const {walk, idle, blink} = this.look;
     let cell;
     if (this.walking) cell = walk[Math.floor(this.cycle * walk.length) % walk.length];
@@ -94,6 +106,6 @@ export class Actor {
   }
 
   static sheetsOf(look) {
-    return [...new Set(Object.values(SHEET).map(([sheet]) => look.sheets.replace('{facing}', sheet)))];
+    return [...new Set(COMPASS.map(facing => look.sheets.replace('{facing}', sheetOf(look, facing)[0])))];
   }
 }

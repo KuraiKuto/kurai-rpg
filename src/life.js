@@ -27,6 +27,7 @@ const STEP = 48;        // source pixels: how tall a footstep is written
 const PUFFS = 2;        // a chimney lets a puff go every so many drawings of the smoke, to make one plume
 const LEAVES = 36;      // on the screen at once, at most
 const QUAKE = 11;       // pixels of the screen: how far the bell throws the picture
+const HEARD = 0.3;      // how loud the bell still is at the far end of the village, of what it is beside it
 const TAU = 2 * Math.PI;
 
 const between = (low, high) => low + Math.random() * (high - low);
@@ -226,27 +227,39 @@ export class Life {
     for (const thing of player.touched) {
       const bell = this.bells.get(thing);
       if (!bell) continue;
-      const fresh = this.time - bell.touched > 0.4 && this.time - bell.rung > 1.1;
+      const fresh = this.time - bell.touched > 0.4;
       bell.touched = this.time;
-      if (!fresh) continue;
-      bell.rung = this.time;
-      this.quake = 1;
-      this.sound.play('dong', {gain: 1});
-      const word = this.write('dong', bell.x, bell.y, bell.z, {
-        dx: bell.dx, dy: -bell.lift - 40, size: 1, sharp: 2, last: 1.7, turn: between(-0.07, 0.07), drift: [0, -34], quiver: 1
-      });
-      if (word) {
-        word.pop = 0.16;
-        word.fill = 0.82; // of the screen, across: huge, wherever it is seen from
-        word.jolt = [0, 0];
-      }
-      // Everything hears it. The gulls go up, the cat starts, the maples let go of a few leaves.
-      for (const gull of this.gulls) gull.startle(thing.x, thing.y);
-      if (this.cat) this.cat.startle(thing.x, thing.y);
-      for (const maple of this.maples) {
-        if (Math.hypot(maple.thing.x - thing.x, maple.thing.y - thing.y) < 12) {
-          for (let n = 0; n < 4; n++) this.shed(maple, between(0, 0.5));
-        }
+      if (fresh) this.toll(thing);
+    }
+  }
+
+  // The bell is rung: by whoever walked into it, or by its keeper, at dawn
+  // and at dusk. From close by it fills the screen and shakes the picture;
+  // from the other end of the village it is still heard, and still written,
+  // smaller, on the side it comes from.
+  toll(thing) {
+    const bell = this.bells.get(thing);
+    if (!bell || this.time - bell.rung < 1.1) return;
+    bell.rung = this.time;
+    const far = Math.hypot(bell.x - this.ear.x, bell.y - this.ear.y);
+    const loud = Math.max(HEARD, 1 / (1 + (Math.max(0, far - 5) / 12) ** 2));
+    this.quake = Math.max(this.quake, loud);
+    const pan = (project(bell.x, bell.y)[0] - project(this.ear.x, this.ear.y)[0]) / 2600;
+    this.sound.play('dong', {gain: loud, pan: Math.max(-0.6, Math.min(0.6, pan))});
+    const word = this.write('dong', bell.x, bell.y, bell.z, {
+      dx: bell.dx, dy: -bell.lift - 40, size: 1, sharp: 2, last: 1.7, turn: between(-0.07, 0.07), drift: [0, -34], quiver: 1
+    });
+    if (word) {
+      word.pop = 0.16;
+      word.fill = 0.82 * (0.4 + 0.6 * loud); // of the screen, across: huge from close by, wherever it is seen from
+      word.jolt = [0, 0];
+    }
+    // Everything hears it. The gulls go up, the cat starts, the maples let go of a few leaves.
+    for (const gull of this.gulls) gull.startle(thing.x, thing.y);
+    if (this.cat) this.cat.startle(thing.x, thing.y);
+    for (const maple of this.maples) {
+      if (Math.hypot(maple.thing.x - thing.x, maple.thing.y - thing.y) < 12) {
+        for (let n = 0; n < 4; n++) this.shed(maple, between(0, 0.5));
       }
     }
   }
@@ -257,6 +270,8 @@ export class Life {
     const sheet = this.effects.smoke;
     for (const chimney of this.chimneys) {
       if (Math.hypot(chimney.x - this.ear.x, chimney.y - this.ear.y) > NEAR + 6) continue;
+      // No smoke without fire: a hearth that someone tends (people.js) smokes while it burns.
+      if (chimney.thing.burning === false) continue;
       chimney.next -= dt;
       if (chimney.next > 0) continue;
       chimney.next = PUFFS * sheet.pace * between(0.92, 1.08);

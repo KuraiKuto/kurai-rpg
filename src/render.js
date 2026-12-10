@@ -23,6 +23,11 @@
 // sides, where the coast would leave the page, it runs out as a brush runs
 // out of ink, in strokes that dry and break up on the paper.
 //
+// The people of the place are drawn like the player, among the things, and
+// they are passed in front of and behind. Only the player makes a house go
+// faint or shows through a wall. A curtain someone has taken in (people.js)
+// is not drawn, and one being let down is drawn as far as it has come.
+//
 // When it is also given the hours and a second canvas for the dots, evening
 // falls (night.js): the windows that have a -light.png are lit over their
 // drawing, the sea turns black with its ripples in white, and the screentone
@@ -30,6 +35,7 @@
 
 import {project, unproject, LEVEL, HALF_W, HALF_H} from './iso.js';
 import {paintOrder} from './depth.js';
+import {cellOf} from './actor.js';
 import {partsOf} from './parts.js';
 import {wavePhase, washAt, swellAt, driftAt, afloat} from './sea.js';
 import {Night} from './night.js';
@@ -77,6 +83,7 @@ export class View {
     this.life = options.life || null;      // what moves in the place, if it does
     this.cap = MAX_RATIO;                  // device pixels per CSS pixel, at most
     this.camera = null; // what the centre of the view shows, in source pixels
+    this.company = null; // whoever the player is speaking with: the camera then stays close, lookout or not
     this.width = 0;     // CSS pixels
     this.height = 0;
     this.ratio = 0;     // device pixels per CSS pixel
@@ -230,6 +237,12 @@ export class View {
     return Math.round(value * this.scale) / this.scale;
   }
 
+  // Where a point of the picture, in source pixels, is in the window, in CSS pixels.
+  toWindow(x, y) {
+    const [ox, oy] = this.origin;
+    return [(x * this.scale + ox) / this.ratio, (y * this.scale + oy) / this.ratio];
+  }
+
   // The point of the world, at height z, under a point of the window.
   worldAt(cssX, cssY, z = 0) {
     const [ox, oy] = this.origin;
@@ -241,10 +254,12 @@ export class View {
   // shows, the actor included.
   aim(actor) {
     const [x, y] = project(actor.x, actor.y, actor.z);
-    const lookout = this.place.lookoutAt(actor.x, actor.y);
+    // Two people speaking are looked at from close by, wherever they stand.
+    const lookout = this.company ? null : this.place.lookoutAt(actor.x, actor.y);
     if (!lookout) return {x, y: y - FOCUS, scale: this.near};
     const frame = this.frameOf(lookout);
-    const {anchor, cell} = actor.look;
+    const {anchor} = actor.look;
+    const [cell] = cellOf(actor.look);
     const left = Math.min(frame.left, x - cell / 2), right = Math.max(frame.right, x + cell / 2);
     const top = Math.min(frame.top, y - anchor[1]), bottom = Math.max(frame.bottom, y);
     const room = 1 - 2 * MARGIN;
@@ -296,24 +311,31 @@ export class View {
   }
 
   // Draw a frame, unless it would be the same as the last one. A place that
-  // is alive never gives the same frame twice.
-  draw(actors) {
+  // is alive never gives the same frame twice. "actors" are led by the
+  // player; "people" live in the place, and "props" is what their jobs have
+  // left standing where nobody is working: a counter.
+  draw(actors, people = [], props = []) {
     const now = performance.now();
     const elapsed = Math.min(0.05, (now - this.clock) / 1000);
     this.clock = now;
     const life = this.life;
     const [ox, oy] = this.origin;
-    const walkers = actors.map(actor => {
-      const {cell, anchor, radius} = actor.look;
+    const walkers = actors.concat(people).map((actor, n) => {
+      const {anchor, radius} = actor.look;
+      const [wide, tall] = cellOf(actor.look);
       const [x, y] = project(actor.x, actor.y, actor.z).map(value => this.snap(value));
+      // A villager at work may be turned over: room is kept on both sides.
+      const reach = Math.max(anchor[0], wide - anchor[0]);
       return {
         actor, pose: actor.pose(), x, y,
+        led: n < actors.length, // the player: followed by the camera, never lost behind a house
         box: {x0: actor.x, y0: actor.y, x1: actor.x, y1: actor.y, z0: actor.ground, z1: actor.ground + anchor[1] / LEVEL},
-        left: x - anchor[0], top: y - anchor[1], right: x - anchor[0] + cell, bottom: y + radius * HALF_W,
+        left: x - reach, top: y - anchor[1], right: x + reach, bottom: Math.max(y - anchor[1] + tall, y + radius * HALF_W),
         paint: (ctx, item) => this.drawActor(ctx, item)
       };
     });
-    const state = [ox, oy, this.scale, ...walkers.flatMap(({pose, x, y}) => [pose.image, pose.cell, pose.mirrored, x, y])].join();
+    const leads = walkers.filter(walker => walker.led);
+    const state = [ox, oy, this.scale, props.length, ...walkers.flatMap(({pose, x, y}) => [pose.image, pose.cell, pose.mirrored, pose.alpha, x, y])].join();
     if (!life && state === this.drawn && !this.fading) return false;
     this.drawn = state;
 
@@ -355,15 +377,14 @@ export class View {
     ctx.imageSmoothingQuality = 'high';
     if (this.tide) this.drawShore(ctx, left, top, right, bottom);
     const inView = this.standing.filter(item => item.left < right && item.right > left && item.top < bottom && item.bottom > top && !item.thing?.gone);
-    if (life) {
-      for (const sprite of life.sprites) {
-        if (this.locate(sprite) && sprite.left < right && sprite.right > left && sprite.top < bottom && sprite.bottom > top) inView.push(sprite);
-      }
+    for (const sprite of life ? props.concat(life.sprites) : props) {
+      if (this.locate(sprite) && sprite.left < right && sprite.right > left && sprite.top < bottom && sprite.bottom > top) inView.push(sprite);
     }
-    const order = paintOrder(inView.concat(walkers));
+    const order = paintOrder(inView.concat(walkers.filter(walker => walker.led ||
+      (walker.left < right && walker.right > left && walker.top < bottom && walker.bottom > top))));
     // What is drawn after a walker and over them goes faint, little by little.
     const hiding = new Set();
-    for (const walker of walkers) {
+    for (const walker of leads) {
       for (const item of order.slice(order.indexOf(walker) + 1)) {
         if (item.shape && this.hidden(walker, item)) hiding.add(item);
       }
@@ -377,7 +398,7 @@ export class View {
       else this.fading = true;
     }
     for (const item of order) item.paint(ctx, item);
-    for (const walker of walkers) this.drawThrough(ctx, walker, order.slice(order.indexOf(walker) + 1), ox, oy);
+    for (const walker of leads) this.drawThrough(ctx, walker, order.slice(order.indexOf(walker) + 1), ox, oy);
     if (this.debug) this.drawDebug(ctx, actors);
     if (life) this.drawWords(ctx, life.words, left, top, right, bottom);
     if (night) night.draw(order, ox, oy, life ? life.words : []);
@@ -1099,14 +1120,20 @@ export class View {
   // by strip, each a little later than its neighbour; the lantern, swinging
   // from its hook.
   drawThing(ctx, item) {
-    const {thing, image} = item;
+    const {thing} = item;
     const life = this.life;
     const top = this.snap(item.top);
     ctx.globalAlpha = item.shown;
     // A drawing that has gone faint, for someone behind it, holds still.
     const parts = item.shown === 1 ? item.parts : null;
-    // Its lit windows, from its -light.png: drawn over it, as far as its lamp is lit.
-    const lamp = item.lamp && item.lamp.shine > 0.01 ? item.lamp : null;
+    // Its lit windows, from its -light.png: drawn over it, as far as each lamp is lit.
+    const lamps = item.lamps ? item.lamps.filter(lamp => lamp.shine > 0.01) : [];
+    // Its curtain: all of it, unless someone hangs it out and takes it in.
+    // Then the drawing is shown without it, and the cloth as far as it is out.
+    const hung = thing.hung ?? 1;
+    const image = hung < 1 && item.parts ? this.unhung(item) : item.image;
+    // And once it is in, the light that fell on it falls on nothing.
+    const glow = lamp => hung < 0.5 && item.parts ? this.unhung(item, lamp) : lamp.image;
     // Its lines, gone over with a full pen as the dark grows (night.js).
     const pen = item.lines && this.night.hours.dark > 0 ? item.shown * this.night.hours.dark : 0;
     if (!item.flipped && !item.sway && !item.floats && !parts) {
@@ -1115,9 +1142,9 @@ export class View {
         ctx.globalAlpha = pen;
         this.stamp(ctx, item.lines, this.snap(item.left), top);
       }
-      if (lamp) {
+      for (const lamp of lamps) {
         ctx.globalAlpha = item.shown * lamp.shine;
-        this.stamp(ctx, lamp.image, this.snap(item.left), top);
+        this.stamp(ctx, glow(lamp), this.snap(item.left), top);
       }
       ctx.globalAlpha = 1;
       return;
@@ -1148,9 +1175,9 @@ export class View {
         ctx.globalAlpha = pen;
         this.stamp(ctx, item.lines, left, top);
       }
-      if (lamp) {
+      for (const lamp of lamps) {
         ctx.globalAlpha = item.shown * lamp.shine;
-        this.stamp(ctx, lamp.image, left, top);
+        this.stamp(ctx, glow(lamp), left, top);
       }
     } else {
       // The drawing, but for the places of what hangs free of it.
@@ -1168,15 +1195,16 @@ export class View {
         this.stamp(ctx, item.lines, left, top);
         ctx.globalAlpha = 1;
       }
-      if (lamp) {
+      for (const lamp of lamps) {
         ctx.globalAlpha = lamp.shine;
-        this.stamp(ctx, lamp.image, left, top);
+        this.stamp(ctx, glow(lamp), left, top);
         ctx.globalAlpha = 1;
       }
       if (open) ctx.restore();
       const time = life.time;
       for (const cloth of parts.cloth) {
         this.stamp(ctx, cloth.under, left + cloth.x, top + cloth.y);
+        if (hung < 0.02) continue;
         const reach = HEM * (0.25 + 0.75 * Math.min(1, cloth.drop / 150));
         for (let n = 0; n < cloth.strips.length; n++) {
           const from = cloth.strips[n];
@@ -1185,6 +1213,8 @@ export class View {
           const sx = cloth.out[0] * swing, sy = cloth.out[1] * swing - Math.abs(swing) * 0.25;
           ctx.save();
           ctx.translate(left + cloth.x, top + cloth.y);
+          // Being let down, or taken up: gathered toward its rod.
+          if (hung < 1) ctx.transform(1, (1 - hung) * cloth.slope, 0, hung, 0, (1 - hung) * cloth.level);
           ctx.transform(1 - sx * cloth.slope, -sy * cloth.slope, sx, 1 + sy, -sx * cloth.level, -sy * cloth.level);
           const wide = Math.min(cloth.strip + 1, cloth.w - from);
           this.stamp(ctx, cloth.piece, from, 0, from, 0, wide, cloth.h);
@@ -1203,7 +1233,7 @@ export class View {
           this.stamp(ctx, item.lines, part.x - part.pivot[0], part.y - part.pivot[1], part.x, part.y, part.w, part.h);
           ctx.globalAlpha = 1;
         }
-        if (lamp) {
+        for (const lamp of lamps) {
           // The light of a lantern swings with it.
           ctx.globalAlpha = lamp.shine;
           this.stamp(ctx, lamp.image, part.x - part.pivot[0], part.y - part.pivot[1], part.x, part.y, part.w, part.h);
@@ -1214,6 +1244,24 @@ export class View {
     }
     ctx.restore();
     ctx.globalAlpha = 1;
+  }
+
+  // A drawing without its curtains: what was found behind them (parts.js)
+  // put in their place, once. And the light of one of its lamps without
+  // what it threw on them.
+  unhung(item, lamp = null) {
+    const from = lamp || item;
+    if (from.plain) return from.plain;
+    const canvas = from.plain = document.createElement('canvas');
+    canvas.width = item.image.naturalWidth;
+    canvas.height = item.image.naturalHeight;
+    const pen = canvas.getContext('2d');
+    pen.drawImage(from.image, 0, 0);
+    for (const cloth of item.parts.cloth) {
+      pen.clearRect(cloth.x, cloth.y, cloth.w, cloth.h);
+      if (!lamp) pen.drawImage(cloth.under, cloth.x, cloth.y);
+    }
+    return canvas;
   }
 
   // Where on the picture a sprite of the life of the place goes. It stands at
@@ -1236,7 +1284,7 @@ export class View {
   sprite = (ctx, sprite) => {
     const plain = !sprite.mirrored && !sprite.flat && !sprite.turn && (sprite.size || 1) === 1;
     // A ring on the water is drawn like the ripples: white once the sea is black.
-    const wet = sprite.sheet === this.life.effects.ring && this.night && this.night.hours.sea > 0;
+    const wet = Boolean(this.life) && sprite.sheet === this.life.effects.ring && this.night && this.night.hours.sea > 0;
     const image = wet ? this.paleOf(sprite.image) : sprite.image;
     if (wet) ctx.globalCompositeOperation = 'difference';
     if (sprite.alpha < 1) ctx.globalAlpha = sprite.alpha;
@@ -1250,7 +1298,7 @@ export class View {
     // An animal, like a crate, has its lines gone over with a full pen as
     // the dark grows; smoke, leaves and dust are no more than their dots.
     const dark = this.night ? this.night.hours.dark : 0;
-    const lines = dark > 0 && !wet && !this.life.passing.has(sprite.sheet) ? this.night.linesOf(sprite.image) : null;
+    const lines = dark > 0 && !wet && !this.life?.passing.has(sprite.sheet) ? this.night.linesOf(sprite.image) : null;
     if (!plain) {
       ctx.save();
       ctx.translate(sprite.px, sprite.py);
@@ -1331,8 +1379,16 @@ export class View {
 
   // ---- Actors ----
 
+  // Someone, at their feet. A pose says which drawing of which sheet, and
+  // may add: "columns", when the sheet is not laid out like the others (the
+  // strip of a job); "nudge", a shift that puts the drawing back on its feet;
+  // "alpha", less than 1 for someone going through a door.
   drawActor(ctx, {actor, pose, x, y}, marker = true) {
-    const {cell, columns, anchor, radius} = actor.look;
+    const {anchor, radius} = actor.look;
+    const [wide, tall] = cellOf(actor.look);
+    const columns = pose.columns || actor.look.columns;
+    const seen = pose.alpha ?? 1;
+    if (seen < 1) ctx.globalAlpha = seen;
     // The contact marker: a patch of screentone under the feet.
     if (marker) {
       ctx.beginPath();
@@ -1340,13 +1396,14 @@ export class View {
       ctx.fillStyle = this.tones.shade;
       ctx.fill();
     }
-
     const sheet = this.art.get(pose.image);
+    const [nx, ny] = pose.nudge || [0, 0];
     ctx.save();
     ctx.translate(x, y);
     if (pose.mirrored) ctx.scale(-1, 1);
-    this.stamp(ctx, sheet, -anchor[0], -anchor[1], cell * (pose.cell % columns), cell * Math.floor(pose.cell / columns), cell, cell);
+    this.stamp(ctx, sheet, nx - anchor[0], ny - anchor[1], wide * (pose.cell % columns), tall * Math.floor(pose.cell / columns), wide, tall);
     ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   // Where a drawing is opaque, on a coarse grid: enough to tell whether it
@@ -1390,7 +1447,8 @@ export class View {
     const hiding = over.filter(item => item.hides &&
       item.left < walker.right && item.right > walker.left && item.top < walker.bottom && item.bottom > walker.top);
     if (!hiding.length) return;
-    const {cell, anchor} = walker.actor.look;
+    const {anchor} = walker.actor.look;
+    const cell = Math.max(...cellOf(walker.actor.look));
     const scale = this.scale;
     const left = Math.floor((walker.x - anchor[0]) * scale), top = Math.floor((walker.y - anchor[1]) * scale);
     const size = Math.ceil(cell * scale) + 2;

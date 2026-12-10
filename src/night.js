@@ -27,11 +27,16 @@
 // way round, as art/look.png has it under the lantern: red-orange dots on
 // white paper, largest at the foot of the lamp, and none further out.
 //
+// Which lamps are lit is the clock's business (hours.js), unless the people
+// of the place have taken it in hand (people.js): a lantern waits for the
+// lamplighter's pole, a house for its owner to be in, a forge for its smith.
+//
 // And a pen goes over what stands in the street. The small things, a crate, a
 // net, a bench, are drawn with a fine grey line, which black dots would rub
 // out: as the dark comes, their lines are inked again in full black.
 
 import {project, LEVEL, HALF_W} from './iso.js';
+import {cellOf} from './actor.js';
 
 const CELL = 12;        // source pixels: the side of the square that holds two dots, one at a corner, one in the middle
 const FINEST = 4.4;     // pixels of the screen: a cell of dots is never smaller than this
@@ -56,6 +61,7 @@ const OUT = 0.55;       // tiles: how far in front of its wall the pool of a win
 const GLOW = 70;        // source pixels above the ground: where the pool of a lamp is brightest on a wall behind it
 const HALO = 0.62;      // how bright Kurai's own light is, about the body
 const OWN = 1.15;       // tiles: how far it reaches on the ground
+const SHARED = 2.6;     // tiles: and how far on someone who stands by Kurai, to speak with them
 const DAYLIT = 0.36;    // by day: how large the red-orange dots of a lamp still lit are at its foot, as a share of full black
 const LANTERN = 1;      // how much of its pool a lantern keeps by day
 const INDOORS = 0.3;    // and a window, whose light comes through paper: too little for dots of its own
@@ -68,6 +74,7 @@ const FINE_NIB = 0.66;  // and that of a drawing made with a fine nib, which nee
 const SLIGHT = 0.2;     // of the pen: a drawing that needs less than this is left as it is
 const ROUND = 0.6;      // of the morning's snuffing: the part the lamplighter's round takes
 const LAST = 0.1;       // and how long before the end each of the late lamps is put out, counted from the last
+const CATCH = [0.22, 0.7]; // seconds for a wick to catch, and for a fire to take; either dies twice as slowly
 const TAU = 2 * Math.PI;
 const AROUND = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]; // a shape printed five times, to make it a little larger
 
@@ -301,52 +308,64 @@ export class Night {
       const light = thing && !thing.gone && thing.traits.light && view.art.get(thing.traits.light);
       if (!light) continue;
       const traits = thing.traits;
-      const windows = this.lampsIn(light);
-      const lamp = {
-        item, image: light, windows, bare: this.plates(light).bare,
-        day: traits.footprint ? INDOORS : LANTERN, // how strong its pool is once the day is back
-        glow: 0,  // how far it is lit, 0 to 1
-        now: 0,   // the same, with its flicker: how much light it gives
-        shine: 0, // and how much of its -light.png shows
-        flicker: traits.flicker ?? (traits.footprint ? 0.04 : 0.16),
-        seed: item.seed * 7.7,
-        turn: 0, // its place in the round of the evening
-        out: 0   // and in that of the morning
-      };
-      item.lamp = lamp;
-      this.lamps.push(lamp);
       const [ax, ay] = thing.anchor;
       const swap = thing.flipped; // a drawing turned over has its two ground axes exchanged
       const foot = traits.footprint && (swap ? [traits.footprint[1], traits.footprint[0]] : traits.footprint);
-      for (const lit of foot ? windows : windows.slice(0, 1)) {
-        const dx = lit.x - ax;
-        let x = 0, y = 0, outX = 0, outY = 0, high, r;
-        if (foot) {
-          if (dx < 0) {
-            x = Math.max(foot[0], dx / (2 * HALF_W));
-            outY = OUT;
-          } else {
-            y = Math.max(foot[1], -dx / (2 * HALF_W));
-            outX = OUT;
-          }
-          high = ay - Math.abs(dx) / 2 - lit.y;
-          r = Math.max(1, Math.min(1.7, 0.8 + lit.size / 120));
-        } else {
-          x = dx / (4 * HALF_W);
-          y = -x;
-          high = ay - lit.y;
-          r = Math.max(1.3, Math.min(2.3, 0.7 + lit.size / 160 + high / 300));
-        }
-        const power = Math.max(0, Math.min(1, (UPSTAIRS[1] - high) / (UPSTAIRS[1] - UPSTAIRS[0])));
-        if (power < 0.05) continue;
-        const pool = {
-          lamp, r, power,
-          x: thing.x + (swap ? y + outY : x + outX),
-          y: thing.y + (swap ? x + outX : y + outY),
-          z: thing.z
+      item.lamps = [];
+      // A drawing whose -light.png holds a fire as well as windows ("fire":
+      // the part of it that is the fire) is two lamps: the fire burns while
+      // someone works at it, the windows when someone is in.
+      const all = this.lampsIn(light);
+      const box = traits.fire;
+      const inFire = lit => Boolean(box) && lit.x >= box[0] && lit.x <= box[2] && lit.y >= box[1] && lit.y <= box[3];
+      const kinds = box ? [{fire: true, windows: all.filter(inFire)}, {fire: false, windows: all.filter(lit => !inFire(lit))}] : [{fire: false, windows: all}];
+      for (const {fire, windows} of kinds) {
+        if (box && !windows.length) continue;
+        const image = box ? partOf(light, box, fire) : light;
+        const lamp = {
+          item, image, windows, fire, bare: this.plates(image).bare,
+          day: traits.footprint ? INDOORS : LANTERN, // how strong its pool is once the day is back
+          glow: 0,  // how far it is lit, 0 to 1
+          now: 0,   // the same, with its flicker: how much light it gives
+          shine: 0, // and how much of its -light.png shows
+          flicker: (!box || fire ? traits.flicker : undefined) ?? (traits.footprint ? 0.04 : 0.16),
+          catches: fire ? CATCH[1] : CATCH[0], // seconds for it to take, and to die
+          seed: item.seed * 7.7 + (fire ? 2.3 : 0),
+          turn: 0, // its place in the round of the evening
+          out: 0   // and in that of the morning
         };
-        [pool.px, pool.py] = project(pool.x, pool.y, pool.z);
-        this.pools.push(pool);
+        item.lamps.push(lamp);
+        this.lamps.push(lamp);
+        for (const lit of foot ? windows : windows.slice(0, 1)) {
+          const dx = lit.x - ax;
+          let x = 0, y = 0, outX = 0, outY = 0, high, r;
+          if (foot) {
+            if (dx < 0) {
+              x = Math.max(foot[0], dx / (2 * HALF_W));
+              outY = OUT;
+            } else {
+              y = Math.max(foot[1], -dx / (2 * HALF_W));
+              outX = OUT;
+            }
+            high = ay - Math.abs(dx) / 2 - lit.y;
+            r = Math.max(1, Math.min(1.7, 0.8 + lit.size / 120));
+          } else {
+            x = dx / (4 * HALF_W);
+            y = -x;
+            high = ay - lit.y;
+            r = Math.max(1.3, Math.min(2.3, 0.7 + lit.size / 160 + high / 300));
+          }
+          const power = Math.max(0, Math.min(1, (UPSTAIRS[1] - high) / (UPSTAIRS[1] - UPSTAIRS[0])));
+          if (power < 0.05) continue;
+          const pool = {
+            lamp, r, power,
+            x: thing.x + (swap ? y + outY : x + outX),
+            y: thing.y + (swap ? x + outX : y + outY),
+            z: thing.z
+          };
+          [pool.px, pool.py] = project(pool.x, pool.y, pool.z);
+          this.pools.push(pool);
+        }
       }
     }
     // The lamplighter's round: the same every evening, and in no order one could guess.
@@ -410,19 +429,27 @@ export class Night {
         pen.drawImage(item.plates.bare, 0, 0);
         return canvas;
       };
-      if (item.lamp) {
+      for (const lamp of item.lamps || []) {
         // Around its own windows: the same for every house of its kind.
-        let own = ownGlow.get(item.image);
+        const key = lamp.fire ? lamp.image : item.image;
+        let own = ownGlow.get(key);
         if (!own) {
           // The light of a window falls on the wall beside it and below it.
-          own = plate(glow => { for (const lit of item.lamp.windows) glow(lit.x, lit.y + 0.3 * lit.size, 70 + 1.5 * lit.size, 1.1); });
-          ownGlow.set(item.image, own);
+          own = plate(glow => { for (const lit of lamp.windows) glow(lit.x, lit.y + 0.3 * lit.size, 70 + 1.5 * lit.size, 1.1); });
+          ownGlow.set(key, own);
         }
-        item.glows.push({lamp: item.lamp, plate: own});
+        // A lit patch on a curtain lights the wall like a window: not once
+        // the curtain has been taken in (people.js). That plate is made
+        // when it is first needed.
+        const onCloth = (lit, cloths) => cloths.some(cloth => lit.x >= cloth.x && lit.x <= cloth.x + cloth.w && lit.y >= cloth.y && lit.y <= cloth.y + cloth.h);
+        const without = cloths => plate(glow => {
+          for (const lit of lamp.windows) if (!onCloth(lit, cloths)) glow(lit.x, lit.y + 0.3 * lit.size, 70 + 1.5 * lit.size, 1.1);
+        });
+        item.glows.push({lamp, plate: own, without, plain: null});
       }
       const {x0, y0, x1, y1} = item.box;
       for (const lamp of this.lamps) {
-        if (lamp === item.lamp) continue;
+        if (item.lamps?.includes(lamp)) continue;
         const reaching = this.pools.filter(pool => {
           if (pool.lamp !== lamp || (pool.x < x1 - 0.15 && pool.y < y1 - 0.15)) return false;
           const far = Math.hypot(pool.x - Math.max(x0, Math.min(x1, pool.x)), pool.y - Math.max(y0, Math.min(y1, pool.y)));
@@ -531,17 +558,31 @@ export class Night {
 
   // ---- Every frame ----
 
+  // Whether a lamp should be lit now. By the clock, each at its own minute
+  // of the evening and of the morning; unless the people of the place have
+  // a say (people.js). A fire burns while someone tends it. A lantern is lit
+  // by hand, and burns from then until its minute of the morning. A house
+  // that is someone's has its windows lit, at the hours windows are lit,
+  // when they are in.
+  wanted(lamp) {
+    const thing = lamp.item.thing;
+    if (lamp.fire && thing.burning !== undefined) return thing.burning;
+    if (thing.kindled !== undefined) return this.hours.burning(thing.kindled, lamp.out);
+    const lit = this.hours.lit(lamp.turn, lamp.out);
+    return thing.occupied === undefined ? lit : lit && thing.occupied;
+  }
+
   // Light the lamps whose minute has come, put out those whose time is over,
   // and let the flames move.
   update(dt) {
     this.time += dt;
     const t = this.time;
     for (const lamp of this.lamps) {
-      const target = this.hours.lit(lamp.turn, lamp.out) ? 1 : 0;
+      const target = this.wanted(lamp) ? 1 : 0;
       if (!this.begun) lamp.glow = target;
       else if (lamp.glow !== target) {
-        // A wick catches in a moment, and a little unsteadily.
-        lamp.glow += (target - lamp.glow) * (1 - Math.exp(-dt / 0.22));
+        // A wick catches in a moment, and a little unsteadily; a fire takes longer.
+        lamp.glow += (target - lamp.glow) * (1 - Math.exp(-dt / (lamp.catches * (target ? 1 : 2))));
         if (Math.abs(target - lamp.glow) < 0.01) lamp.glow = target;
       }
       lamp.dip = this.calm ? 0 : 0.5 + 0.28 * Math.sin(t * 10.7 + lamp.seed) + 0.14 * Math.sin(t * 24.5 + lamp.seed * 1.7) + 0.08 * Math.sin(t * 57 + lamp.seed * 2.9);
@@ -623,8 +664,8 @@ export class Night {
       ctx.drawImage(this.warm, pool.px - rx, pool.py - ry, 2 * rx, 2 * ry);
     }
     ctx.globalAlpha = HALO;
-    for (const item of order) {
-      if (!item.actor) continue;
+    const leads = order.filter(item => item.led);
+    for (const item of leads) {
       const rx = OWN * Math.SQRT2 * HALF_W;
       ctx.drawImage(this.cool, item.x - rx, item.y - rx / 2, 2 * rx, rx);
     }
@@ -642,7 +683,8 @@ export class Night {
         continue;
       }
       if (item.thing) this.shadeThing(ctx, item);
-      else if (item.actor) this.shadeWalker(ctx, item);
+      else if (item.led) this.shadeWalker(ctx, item);
+      else if (item.actor) this.shadeVillager(ctx, item, leads);
       else if (item.image) this.shadeSprite(ctx, item);
       else continue;
       over.push(item);
@@ -667,7 +709,7 @@ export class Night {
   }
 
   shadeThing(ctx, item) {
-    const {image, plates, lamp} = item;
+    const {image, plates} = item;
     const w = image.naturalWidth, h = image.naturalHeight;
     let left = item.left;
     if (item.flipped) {
@@ -678,7 +720,8 @@ export class Night {
     ctx.globalAlpha = item.shown;
     ctx.drawImage(plates.tone, left, item.top, w, h);
     // Its lit windows are light itself: no dot on them.
-    if (lamp && lamp.glow > 0.01) {
+    for (const lamp of item.lamps || []) {
+      if (lamp.glow <= 0.01) continue;
       ctx.globalAlpha = item.shown * lamp.glow;
       ctx.drawImage(lamp.bare, left, item.top, w, h);
     }
@@ -687,7 +730,9 @@ export class Night {
       for (const glow of item.glows) {
         if (glow.lamp.now < 0.01) continue;
         ctx.globalAlpha = item.shown * glow.lamp.now * this.sunk;
-        ctx.drawImage(glow.plate, left, item.top, w, h);
+        const bare = glow.without && item.parts && item.thing.hung < 0.5;
+        if (bare && !glow.plain) glow.plain = glow.without(item.parts.cloth);
+        ctx.drawImage(bare ? glow.plain : glow.plate, left, item.top, w, h);
       }
     } else {
       let sum = 0;
@@ -698,6 +743,13 @@ export class Night {
       }
     }
     ctx.globalCompositeOperation = 'source-over';
+    // A curtain that has been taken in: what it hung on takes the dark as
+    // the drawing behind it does, not as the cloth did, and an open doorway
+    // holds none of the light of the windows beside it.
+    if (item.parts && item.thing.hung < 0.5) {
+      ctx.globalAlpha = item.shown;
+      for (const cloth of item.parts.cloth) ctx.drawImage(this.plates(cloth.under, true).tone, left + cloth.x, item.top + cloth.y, cloth.w, cloth.h);
+    }
     ctx.globalAlpha = 1;
     if (item.flipped) ctx.restore();
   }
@@ -705,7 +757,8 @@ export class Night {
   // Kurai: a light of their own, around the body, over whatever is behind;
   // then the body itself, which no dot touches.
   shadeWalker(ctx, {actor, pose, x, y}) {
-    const {cell, columns, anchor} = actor.look;
+    const {columns, anchor} = actor.look;
+    const [cell] = cellOf(actor.look);
     const sheet = this.view.art.get(pose.image);
     const plates = this.plates(sheet);
     const r = anchor[1] * 0.8;
@@ -719,6 +772,48 @@ export class Night {
     ctx.translate(x, y);
     if (pose.mirrored) ctx.scale(-1, 1);
     ctx.drawImage(plates.bare, cell * (pose.cell % columns) * kx, cell * Math.floor(pose.cell / columns) * ky, cell * kx, cell * ky, -anchor[0], -anchor[1], cell, cell);
+    ctx.restore();
+  }
+
+  // Someone of the village: the dark falls on them as on a barrel or a
+  // boat, their apron stays red, and a lamp near them lights them. Kurai's
+  // own light reaches whoever stands close enough to be spoken to.
+  shadeVillager(ctx, {actor, pose, x, y}, leads) {
+    const {anchor} = actor.look;
+    const [wide, tall] = cellOf(actor.look);
+    const columns = pose.columns || actor.look.columns;
+    const lamp = this.lightAt(actor.x, actor.y) * this.sunk;
+    let own = 0;
+    for (const lead of leads) own = Math.max(own, 1.3 * fall(Math.hypot(lead.actor.x - actor.x, lead.actor.y - actor.y) / SHARED));
+    const seen = pose.alpha ?? 1; // less in a doorway
+    const image = this.view.art.get(pose.image);
+    const plates = this.plates(image);
+    const kx = plates.w / (image.naturalWidth || image.width), ky = plates.h / (image.naturalHeight || image.height);
+    const [nx, ny] = pose.nudge || [0, 0];
+    const cut = [wide * (pose.cell % columns) * kx, tall * Math.floor(pose.cell / columns) * ky, wide * kx, tall * ky, nx - anchor[0], ny - anchor[1], wide, tall];
+    ctx.save();
+    ctx.translate(x, y);
+    if (pose.mirrored) ctx.scale(-1, 1);
+    ctx.globalAlpha = seen;
+    ctx.drawImage(plates.tone, ...cut);
+    if (own > 0.02) {
+      ctx.globalAlpha = seen * Math.min(1, own);
+      ctx.drawImage(plates.bare, ...cut);
+    }
+    // What they carry that is too thin to hold under the dots (the
+    // lamplighter's pole) is kept clear of them.
+    const kept = pose.kept && this.view.art.get(pose.kept);
+    if (kept) {
+      ctx.globalAlpha = seen;
+      ctx.drawImage(this.plates(kept).bare, ...cut);
+    }
+    if (lamp > 0.02) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = seen * Math.min(1, lamp);
+      ctx.drawImage(plates.warm, ...cut);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 
@@ -917,4 +1012,21 @@ function facePath(ctx, face) {
 function hash(thing) {
   const n = Math.sin(thing.x * 127.1 + thing.y * 311.7) * 43758.5453;
   return n - Math.floor(n);
+}
+
+// A part of a -light.png on a canvas of its own: what lies in the rectangle
+// "box" of it, [left, top, right, bottom], or everything but that.
+function partOf(image, [x0, y0, x1, y1], inside) {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const pen = canvas.getContext('2d');
+  pen.drawImage(image, 0, 0);
+  if (inside) {
+    pen.globalCompositeOperation = 'destination-in';
+    pen.fillRect(x0, y0, x1 - x0, y1 - y0);
+  } else {
+    pen.clearRect(x0, y0, x1 - x0, y1 - y0);
+  }
+  return canvas;
 }

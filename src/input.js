@@ -1,8 +1,9 @@
 // What the player is asking for, whatever they ask it with.
 //
 // Keys give a direction on screen, and Shift asks for a stroll. A mouse
-// button or a finger held down gives a point on screen to walk toward.
-// Nothing here knows about the world.
+// button or a finger held down gives a point on screen to walk toward,
+// unless the game claims it for something else: a press on someone to speak
+// to. Nothing here knows about the world.
 
 const KEYS = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -17,6 +18,7 @@ export class Input {
     this.held = new Map(); // physical key → the direction it stands for
     this.pointer = null;   // {id, x, y} in CSS pixels, while held
     this.slow = false;     // Shift is held: walk slowly
+    this.claim = null;     // (x, y) => true when a press there is not for walking
 
     addEventListener('keydown', event => {
       this.slow = event.shiftKey;
@@ -41,6 +43,7 @@ export class Input {
     surface.addEventListener('pointerdown', event => {
       if (this.pointer || (event.pointerType === 'mouse' && event.button !== 0)) return;
       event.preventDefault();
+      if (this.claim && this.claim(event.clientX, event.clientY)) return;
       surface.setPointerCapture?.(event.pointerId);
       this.pointer = {id: event.pointerId, x: event.clientX, y: event.clientY};
     });

@@ -320,6 +320,78 @@
     {"kind": "maple", "x": 28.5, "y": 20.5},
     {"kind": "bench", "x": 28, "y": 23.2, "flipped": true}
   ],
+  "spots": {
+    "well": [{"x": 24.6, "y": 19.3, "facing": "ne"}, {"x": 25.75, "y": 18.1, "facing": "nw"}],
+    "grocery": [{"x": 21.55, "y": 22, "facing": "nw"}, {"x": 21.55, "y": 21.1, "facing": "nw"}],
+    "rack": [
+      {"x": 7.9, "y": 30.75, "facing": "ne"}, {"x": 9.3, "y": 30.75, "facing": "ne"}, {"x": 8.6, "y": 30.75, "facing": "ne"},
+      {"x": 4.8, "y": 30.75, "facing": "ne"}, {"x": 6.2, "y": 30.75, "facing": "ne"}, {"x": 5.6, "y": 30.75, "facing": "ne"}
+    ],
+    "by the rack": [{"x": 8.5, "y": 31.7, "facing": "ne"}, {"x": 6.9, "y": 31.7, "facing": "ne"}],
+    "bell": {"x": 6.5, "y": 8.45, "facing": "se"}
+  },
+  "people": [
+    {
+      "who": "cook", "x": 19.9, "y": 33.31,
+      "home": {"x": 24.45, "y": 30.05, "facing": "nw"},
+      "guests": [{"x": 21.3, "y": 33.5, "facing": "ne"}, {"x": 22.35, "y": 33.5, "facing": "ne"}],
+      "day": [
+        {"from": 5.5, "do": "hang"},
+        {"from": 5.7, "do": "work"},
+        {"from": 9, "do": "go", "to": "well"},
+        {"from": 10.2, "do": "work"},
+        {"from": 13.5, "do": "go", "to": "grocery"},
+        {"from": 14.5, "do": "work"},
+        {"from": 16.5, "do": "go", "to": "by the rack", "say": "rack"},
+        {"from": 17.4, "do": "work"},
+        {"from": 21.5, "do": "fold"},
+        {"from": 21.6, "do": "home"}
+      ]
+    },
+    {
+      "who": "smith", "x": 24.61, "y": 14.5,
+      "home": {"x": 24.25, "y": 14.42, "facing": "ne"},
+      "guests": [{"x": 25.75, "y": 14.6, "facing": "nw"}, {"x": 24.3, "y": 15.6, "facing": "ne"}],
+      "day": [
+        {"from": 6.5, "do": "work"},
+        {"from": 9.4, "do": "go", "to": "well"},
+        {"from": 10.3, "do": "work"},
+        {"from": 11.9, "do": "see", "who": "cook"},
+        {"from": 13.3, "do": "work"},
+        {"from": 15.75, "do": "go", "to": "grocery"},
+        {"from": 16.5, "do": "work"},
+        {"from": 20, "do": "see", "who": "cook"},
+        {"from": 21.3, "do": "home"}
+      ]
+    },
+    {
+      "who": "fisher", "x": 37.6, "y": 31,
+      "home": {"x": 18.2, "y": 33.45, "facing": "ne"},
+      "day": [
+        {"from": 4.9, "do": "work"},
+        {"from": 11.5, "do": "see", "who": "cook"},
+        {"from": 12.6, "do": "tend", "at": "rack", "say": "tend"},
+        {"from": 18.6, "do": "see", "who": "cook"},
+        {"from": 20.2, "do": "home"}
+      ]
+    },
+    {
+      "who": "keeper", "x": 3.8, "y": 7.5, "flipped": true,
+      "home": {"x": 4.65, "y": 4.4, "facing": "ne"},
+      "day": [
+        {"from": 4.8, "do": "ring", "at": "bell", "times": 3, "say": "dawn bell"},
+        {"from": 5.3, "do": "work"},
+        {"from": 9.5, "do": "go", "to": "grocery"},
+        {"from": 10.8, "do": "see", "who": "smith"},
+        {"from": 11.8, "do": "work"},
+        {"from": 13.8, "do": "go", "to": "well"},
+        {"from": 14.9, "do": "work"},
+        {"from": 16.9, "do": "ring", "at": "bell", "times": 3, "say": "dusk bell"},
+        {"from": 17.4, "do": "light"},
+        {"from": 21.5, "do": "home"}
+      ]
+    }
+  ],
   "lookouts": [
     {"name": "the shrine", "from": [1, 1, 9, 9], "shows": [0, 0, 33, 37]},
     {"name": "the bench at the end of the lane", "from": [0, 23, 3, 25], "shows": [0, 22, 22, 40]},

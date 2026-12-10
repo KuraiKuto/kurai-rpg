@@ -26,7 +26,7 @@ const CLIMB = 10;     // levels per second, for paws catching up with a step
 
 // The four ways it can walk: along x, along y, and back; with the sheet that
 // draws each and whether to mirror it.
-const WAYS = [
+export const WAYS = [
   {dx: 1, dy: 0, side: 'se', sheet: 'walk-se', mirrored: false},
   {dx: 0, dy: 1, side: 'sw', sheet: 'walk-se', mirrored: true},
   {dx: -1, dy: 0, side: 'nw', sheet: 'walk-ne', mirrored: true},
@@ -37,10 +37,13 @@ const between = (low, high) => low + Math.random() * (high - low);
 
 // Where a small animal can walk: the place cut into half tiles, each open or
 // not, and which of its four neighbours each can be left for.
+// "solids" is what counts as standing in the way: everything in the place,
+// unless a list is given.
 export class Footing {
-  constructor(place, radius) {
+  constructor(place, radius, solids = null) {
     this.place = place;
     this.radius = radius;
+    this.solids = solids;
     this.across = place.width * 2;
     this.down = place.height * 2;
     this.ways = new Uint8Array(this.across * this.down); // bit n: WAYS[n] is open
@@ -69,7 +72,7 @@ export class Footing {
     const tile = this.place.tile(Math.floor(x), Math.floor(y));
     if (!tile || !tile.walk) return false;
     const body = {x, y};
-    this.place.pushOut(body, this.radius);
+    this.place.pushOut(body, this.radius, null, this.solids || this.place.solids);
     return Math.hypot(body.x - x, body.y - y) < 1e-4;
   }
 
@@ -100,8 +103,9 @@ export class Footing {
   }
 
   // How many half tiles it is to a cell, from every cell: -1 where there is
-  // no way. Walking down these numbers leads there.
-  toward(cell) {
+  // no way. Walking down these numbers leads there. "shut", when given, marks
+  // half tiles to keep out of this once: someone is standing there.
+  toward(cell, shut = null) {
     const steps = new Int16Array(this.across * this.down).fill(-1);
     if (cell < 0) return steps;
     steps[cell] = 0;
@@ -111,7 +115,7 @@ export class Footing {
       for (let n = 0; n < 4; n++) {
         // The neighbour must be able to come here: the way back from it.
         const next = here + WAYS[n].dx + WAYS[n].dy * this.across;
-        if (!(this.ways[here] & (1 << n)) || steps[next] >= 0) continue;
+        if (!(this.ways[here] & (1 << n)) || steps[next] >= 0 || (shut && shut[next])) continue;
         steps[next] = steps[here] + 1;
         queue.push(next);
       }

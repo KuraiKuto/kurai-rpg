@@ -1,13 +1,14 @@
 // The hours. A day of the village lasts eight minutes, and this is its clock:
 // what time it is, how dark it has become, and whether a given lamp is lit.
 // Nothing here draws; the view asks (night.js), and so does the little sun
-// in the corner of the page.
+// in the corner of the page. The people of the village live by it too
+// (people.js): when the clock is moved forward, so are they.
 //
 // The evening goes in order. At six the sun touches the horizon and the
 // dark starts to grow; by half past seven it is whole. The sea is black a
-// little before the streets are. Then the lamps are lit, one after the other,
-// each at its own minute, and the last of them an hour and a half after the
-// first.
+// little before the streets are. Then the windows are lit, one house after
+// the other, each at its own minute, and the last of them an hour and a half
+// after the first. The lanterns of the streets wait for whoever lights them.
 //
 // The morning goes the other way round. The light comes back first: from a
 // quarter to five the dark draws back, and by a quarter past six the paper
@@ -16,6 +17,7 @@
 // that is the hour of art/look.png.
 
 export const DAY = 480;         // seconds from one midnight to the next
+export const HOUR = DAY / 24;   // seconds in an hour of the village
 const HURRY = 40;               // how much faster the clock goes while it is being moved forward
 const DUSK = [18, 19.5];        // the dark grows between these hours
 const DAWN = [4.75, 6.25];      // and draws back between these
@@ -34,8 +36,13 @@ export class Hours {
     this.hurried = false; // true while someone holds the clock's key, or the sun itself
   }
 
+  // How many seconds of the village go by in one of ours.
+  get rate() {
+    return this.hurried ? HURRY : 1;
+  }
+
   update(dt) {
-    this.hour = (this.hour + dt * 24 / DAY * (this.hurried ? HURRY : 1)) % 24;
+    this.hour = (this.hour + dt * this.rate / HOUR) % 24;
   }
 
   // How dark it is: 0 by day, 1 at night.
@@ -55,6 +62,16 @@ export class Hours {
     const on = LIGHTING[0] + turn * (LIGHTING[1] - LIGHTING[0]);
     const off = SNUFFING[0] + out * (SNUFFING[1] - SNUFFING[0]);
     return this.hour >= on || this.hour < off;
+  }
+
+  // Whether a lamp that someone lit at the hour "at" is still burning: it is,
+  // until its turn comes to be put out, the morning after. One lit after
+  // midnight has only what is left of that night.
+  burning(at, out) {
+    if (!Number.isFinite(at)) return false;
+    const off = SNUFFING[0] + out * (SNUFFING[1] - SNUFFING[0]);
+    const lasts = at >= 12 ? off + 24 - at : off - at;
+    return lasts > 0 && (this.hour - at + 24) % 24 < lasts;
   }
 
   // Where the sun or the moon is on its way across the sky: which of the

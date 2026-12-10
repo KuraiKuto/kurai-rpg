@@ -165,7 +165,7 @@ export class Sound {
 
   // Play a sound once. "gain" is how near it is (1: here), "pan" where it is
   // from left (-1) to right (1).
-  play(name, {gain = 1, pan = 0} = {}) {
+  play(name, {gain = 1, pan = 0, ...how} = {}) {
     this.played[name] = (this.played[name] || 0) + 1;
     const voice = VOICES[name];
     if (!voice || !this.awake || gain < 0.02) return;
@@ -179,7 +179,7 @@ export class Sound {
     } else {
       out.connect(this.bus);
     }
-    voice(new Kit(ctx, out, this.hiss), ctx.currentTime + 0.005);
+    voice(new Kit(ctx, out, this.hiss), ctx.currentTime + 0.005, how);
   }
 }
 
@@ -365,6 +365,16 @@ const VOICES = {
     kit.tone(at, {from: f, peak: 0.13, attack: 0.002, decay: 1.2});
     kit.tone(at, {from: f * 2.74, peak: 0.05, attack: 0.002, decay: 0.55});
     kit.tone(at, {from: f * 1.003, peak: 0.05, attack: 0.002, decay: 0.9});
+  },
+
+  // A syllable of someone speaking: not a word, only the sound of one, as
+  // a bubble is read. "pitch" tells the voices apart: under 1 for the smith,
+  // over 1 for the cook.
+  voice(kit, at, {pitch = 1} = {}) {
+    const f = near(205 * pitch, 0.1);
+    const mouth = kit.filter('bandpass', near(720 * Math.sqrt(pitch), 0.22), 1.4);
+    kit.tone(at, {type: 'triangle', from: f, glide: [[0.07, f * near(1, 0.09)]], peak: 1.1, attack: 0.014, decay: 0.085, into: mouth});
+    kit.tone(at, {type: 'sawtooth', from: f, glide: [[0.07, f * near(0.97, 0.07)]], peak: 0.26, attack: 0.014, decay: 0.065, into: mouth});
   },
 
   // The bell of the shrine: bronze, struck with a log. A low hum that lasts,
