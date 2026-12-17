@@ -26,11 +26,17 @@
 // code: a few lines for each thing they may be doing, and bubble.js letters
 // it over the picture.
 //
+// And they can be handed something (giving.js): a fish from Kurai's bag.
+// Whether they take it is theirs to say, and so is what they say of it, in
+// the same file: nobody takes anything through a shut door, or with both
+// paws on the lamplighter's pole, and the cook will not have a puffer.
+//
 // A villager is an actor, like Kurai, drawn from the sheets of ART.md: two
 // ways to walk and to stand, to the bottom right and to the top right, and
 // their mirror images; a strip of four drawings for the job; for three of
 // them a strip that stands with the tool of the job in hand, for when they
-// stop at it; and for the keeper the four drawings that light a lantern.
+// stop at it; and for the keeper the four drawings that light a lantern,
+// and the sheets that walk and stand with the pole in both paws.
 
 import {Actor, cellOf, sheetOf} from './actor.js';
 import {project, unproject, COMPASS} from './iso.js';
@@ -68,8 +74,9 @@ const ROLL = 1.3;      // seconds for a curtain to be let down, or taken up
 const TOLL = 2.4;      // seconds from one stroke of the bell to the next
 const LUNGE = 0.32;    // seconds: the push that swings the log into the bell
 const LIT = 18;        // the hour the lanterns are taken to have been lit at, the evening before the game opened
-const POLE = '#pole';  // added to the name of a sheet: the same drawings, with the lamplighter's pole on the back
-const ALONE = '#alone'; // and to that: the pole by itself, where it shows, for the night to keep its dots off it
+const READ = [1.4, 0.035]; // seconds a line stays up once it is lettered, before whoever said it may go: this, and this for each letter
+const NEARER = 0.15;   // tiles: how much nearer someone else must be before a key speaks to them instead
+const APACE = 0.2;     // seconds, of ours: the sound of a job is not made more often than this, however fast the clock goes
 
 // What cannot be left half done: begun, it is finished, and then the next
 // thing of the day is begun at once.
@@ -104,7 +111,7 @@ export class Villager extends Actor {
     this.hearth = null;    // the thing whose fire burns while they work
     this.inside = false;   // at home, behind the door
     this.alpha = 1;        // less in a doorway
-    this.carrying = false; // the lamplighter's pole is on their back
+    this.carrying = false; // the lamplighter's pole is in their paws
     this.way = 0;          // which of the four ways they last walked
     this.shift = Math.random() * 4; // seconds into the job, so that no two start together
     this.bump = 0;         // seconds left of a push at the bell
@@ -129,12 +136,10 @@ export class Villager extends Actor {
     // The drawings of the blink and of the mouth do not all sit quite where
     // the standing one does. They are put back on their feet, once.
     this.nudges = new Map();
-    for (const path of Actor.sheetsOf(look)) {
+    for (const path of [...Actor.sheetsOf(look), ...Villager.carriedOf(look)]) {
       const image = art.get(path);
       if (!image) continue;
-      const nudges = registered(image, look, look.columns, look.idle, [look.blink, ...look.talk]);
-      this.nudges.set(path, nudges);
-      this.nudges.set(path + POLE, nudges);
+      this.nudges.set(path, registered(image, look, look.columns, look.idle, [look.blink, ...look.talk]));
     }
     for (const path of Villager.toolsOf(look)) {
       const image = art.get(path), tool = look.tool;
@@ -159,7 +164,7 @@ export class Villager extends Actor {
   // Whether they have come somewhere to see someone, and stand there.
   get calling() {
     const now = this.todo[0];
-    return Boolean(now) && now.kind === 'idle' && now.visit && !this.inside && !this.heed;
+    return Boolean(now) && now.kind === 'idle' && now.visit && !this.inside;
   }
 
   // Whether they are at their job, working or stopped at it.
@@ -174,10 +179,12 @@ export class Villager extends Actor {
     const entry = this.entry, now = this.todo[0];
     if (!entry) return ['work'];
     const name = entry.say || (entry.do === 'go' ? entry.to : entry.do === 'see' ? entry.who : entry.do);
-    const onTheWay = now && (now.kind === 'walk' || now.kind === 'leave') && TRIPS.has(entry.do);
+    // On the way: to a spot, to someone, to the job, home; or to what is
+    // tended, before the first of its spots is reached.
+    const onTheWay = now && (now.kind === 'walk' || now.kind === 'leave') && (TRIPS.has(entry.do) || now.trip);
     const topics = [];
     if (this.inside) topics.push('home');
-    else if (onTheWay) topics.push('to ' + name, 'walking');
+    else if (onTheWay) topics.push('to ' + (now.trip || name), 'walking');
     else if (this.company) topics.push('with ' + this.company.who, name);
     else topics.push(name);
     topics.push('work');
@@ -221,15 +228,22 @@ export class Villager extends Actor {
     const dx = visitor.x - this.x, dy = visitor.y - this.y;
     const far = Math.hypot(dx, dy);
     const level = Math.abs(visitor.z - this.z) < APART;
+    // Someone with a line in the water ("busy") is left to it: nobody turns
+    // to them unasked, and whoever had turned goes back to what they were
+    // about once what they were saying has been read. The fisher goes on
+    // dipping the net beside Kurai's float.
+    const busy = Boolean(visitor.busy);
     if (!this.heed) {
       const near = far < (this.inside ? KNOCK : NOTICE) && level && (this.inside || this.alpha === 1);
       this.hails = near;
-      if (near && this.settled) this.attend(visitor);
+      if (near && this.settled && !busy) this.attend(visitor);
       return;
     }
     this.hails = false;
     if (!this.inside) this.face(dx, dy);
-    const stays = far < (this.inside ? KNOCK + 0.5 : FORGET) && level && !(this.asked && this.released);
+    const talk = this.town.talk;
+    const saying = Boolean(talk) && talk.villager === this && !talk.over;
+    const stays = far < (this.inside ? KNOCK + 0.5 : FORGET) && level && !(this.asked && this.released) && !(busy && !saying);
     if (stays) {
       this.away = 0;
       return;
@@ -257,17 +271,21 @@ export class Villager extends Actor {
     this.asked = false;
     this.speaking = false;
     if (this.working) this.shift = 0;
+    if (this.company) this.face(this.company.x - this.x, this.company.y - this.y, true);
   }
 
   // The day: is it time for something else? What is in hand is finished
   // first when it cannot be left half done, and nobody leaves in the middle
-  // of a line.
+  // of a line: but a line that has been said, and has had the time to be
+  // read, holds nobody back.
   mind(hour) {
     const plan = this.plan;
     if (!plan.length) return;
     const now = this.todo[0];
     if (now && now.t !== undefined && (now.kind === 'enter' || now.kind === 'leave')) return; // not from a doorway
-    if (this.town.talk?.villager === this) return;
+    const talk = this.town.talk;
+    if (talk?.villager === this && !talk.over) return;
+    if (this.town.receiver === this) return; // nor while something is on its way to their paws
     const due = dueAt(plan, hour);
     const over = !this.todo.length;
     if (!this.entry) return this.begin(due);
@@ -314,7 +332,7 @@ export class Villager extends Actor {
         break;
       }
       case 'tend':
-        todo.push({kind: 'call', fn: () => this.tend(entry, 0)});
+        todo.push({kind: 'call', fn: () => this.tend(entry, 0, true)});
         break;
       case 'home':
         if (home && !this.inside) {
@@ -341,7 +359,7 @@ export class Villager extends Actor {
         break;
       }
       case 'light':
-        // The round of the lanterns, pole on the back.
+        // The round of the lanterns, pole in both paws.
         if (!town.round.length) break;
         town.unlit();
         this.carrying = true;
@@ -372,13 +390,14 @@ export class Villager extends Actor {
   }
 
   // Along the rack, or whatever is tended: a while at one spot, then at another.
-  tend(entry, n) {
+  // "first" on the way to the first of them: they say where they are going.
+  tend(entry, n, first = false) {
     const spots = [].concat(this.town.place.spots[entry.at] || []);
     if (!spots.length) return this.todo.push({kind: 'idle'});
     const spot = spots[n % spots.length];
     const next = spots.length > 1 ? (n + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length : 0;
     this.todo.push(
-      {kind: 'walk', x: spot.x, y: spot.y}, {kind: 'aim', facing: compass(spot.facing)},
+      {kind: 'walk', x: spot.x, y: spot.y, trip: first ? entry.at : null}, {kind: 'aim', facing: compass(spot.facing)},
       {kind: 'wait', left: between(3.5, 8)}, {kind: 'call', fn: () => this.tend(entry, next)}
     );
   }
@@ -420,7 +439,16 @@ export class Villager extends Actor {
       this.walking = false;
       this.facing = this.flipped ? 2 : 0;
     }
+    // The sound of the job, each time its drawing comes round: the hammer.
+    const job = this.look.work, before = Math.floor(this.shift / job.pace);
     this.shift += dt;
+    if (job.sound) {
+      for (let n = Math.floor(this.shift / job.pace); n > before; n--) {
+        if (n % job.frames !== job.sound.cell) continue;
+        this.town.heard(this, job.sound);
+        break;
+      }
+    }
     return null;
   }
 
@@ -666,8 +694,9 @@ export class Villager extends Actor {
   // Which drawing to show now. At work, one of the four of the job; lighting
   // a lantern, one of those four. Otherwise walking, standing, blinking or
   // speaking, the way they face: with the tool in hand when they have
-  // stopped at the job, with the pole on their back on the lamplighter's
-  // round; and the shift that puts each drawing on its feet.
+  // stopped at the job, with the pole in both paws on the lamplighter's
+  // round, between two lanterns; and the shift that puts each drawing on
+  // its feet.
   pose() {
     const {look} = this, now = this.todo[0];
     const turned = this.heed || this.company;
@@ -694,9 +723,14 @@ export class Villager extends Actor {
       pose.columns = tool.frames;
     } else {
       if (talking) pose.cell = mouth(look.talk);
-      if (this.carrying) {
-        pose.image += POLE;
-        pose.kept = pose.image + ALONE;
+      const carry = this.carrying && look.lights?.carry;
+      if (carry) {
+        // The same ten drawings, as the art lead drew them with the pole;
+        // and the ends of the pole alone, which the night keeps its dots
+        // off: a shaft that thin would be lost under them.
+        const side = sheetOf(look, COMPASS[this.facing])[0];
+        pose.image = carry.sheets.replace('{facing}', side);
+        if (carry.kept) pose.kept = carry.kept.replace('{facing}', side);
       }
     }
     pose.nudge = this.nudges.get(pose.image)?.[pose.cell] || null;
@@ -753,10 +787,18 @@ export class Villager extends Actor {
     return look.tool ? [...new Set(COMPASS.map(facing => look.tool.sheets.replace('{facing}', sheetOf(look, facing)[0])))] : [];
   }
 
+  // The sheets that walk and stand with the lamplighter's pole in hand; and
+  // with "kept", the ends of the pole alone, cell for cell.
+  static carriedOf(look, kept = false) {
+    const sheets = look.lights?.carry?.[kept ? 'kept' : 'sheets'];
+    return sheets ? [...new Set(COMPASS.map(facing => sheets.replace('{facing}', sheetOf(look, facing)[0])))] : [];
+  }
+
   // The sheets a place needs for its people.
   static sheetsFor(place) {
     return place.people.flatMap(({look}) => [
-      ...Actor.sheetsOf(look), look.work.image, ...Villager.toolsOf(look), ...(look.lights ? [look.lights.image] : [])
+      ...Actor.sheetsOf(look), look.work.image, ...Villager.toolsOf(look),
+      ...(look.lights ? [look.lights.image, ...Villager.carriedOf(look), ...Villager.carriedOf(look, true)] : [])
     ]);
   }
 }
@@ -773,10 +815,13 @@ export class People {
     this.life = life;
     this.hours = hours;
     this.hour = hours ? hours.hour : 9;
+    this.when = hours ? hours.now : 9; // the hour, counted from the first midnight: a lamp remembers which evening it was lit
+    this.rang = -Infinity; // when the sound of a job was last made, on the clock of the page
     this.quiet = false;  // true while the day is being caught up with: nothing is heard, nobody is in the way
     this.visitor = null;
     this.near = null;    // the one a key speaks to: the nearest who could answer
-    this.talk = null;    // what is being said: {villager, name, text, shown, said, wait}
+    this.talk = null;    // what is being said: {villager, name, text, shown, said, wait, rest, over}
+    this.receiver = null; // whoever is being handed something that has not reached them yet
     this.lost = new Set();
     this.round = [];     // the lanterns the lamplighter lights, in the order of the round
     this.footings = new Map();
@@ -803,10 +848,7 @@ export class People {
 
     for (const villager of this.all) this.house(villager);
     const lighter = this.all.find(villager => villager.look.lights && villager.plan.some(entry => entry.do === 'light'));
-    if (lighter) {
-      this.poled(lighter);
-      this.round = this.roundOf(lighter);
-    }
+    if (lighter) this.round = this.roundOf(lighter);
     this.rehearse();
   }
 
@@ -934,7 +976,7 @@ export class People {
         thing.kindled = null;
         continue;
       }
-      thing.kindled = LIT;
+      thing.kindled = null; // until rehearse() says which evening it was last lit
       round.push(best);
     }
     if (round.length < 2) return round;
@@ -969,50 +1011,6 @@ export class People {
     return order.map(n => round[n]);
   }
 
-  // The sheets the lamplighter walks and stands in, drawn again with the
-  // pole on the back. No such drawing exists: the game makes the pole, as
-  // long and as thin as the one the art lead drew in the lamplighter's paws.
-  poled(villager) {
-    const look = villager.look, pole = look.lights.pole;
-    if (!pole) return;
-    const [w, h] = cellOf(look);
-    for (const side of Object.keys(pole)) {
-      const path = look.sheets.replace('{facing}', side);
-      const image = this.art.get(path), at = pole[side];
-      if (!image) continue;
-      // The pole alone, in every cell; less what the figure hides of it when
-      // it is carried behind.
-      const alone = document.createElement('canvas');
-      alone.width = image.naturalWidth;
-      alone.height = image.naturalHeight;
-      const only = alone.getContext('2d');
-      for (let cell = 0; cell < look.columns * Math.round(alone.height / h); cell++) {
-        const x = w * (cell % look.columns), y = h * Math.floor(cell / look.columns);
-        only.save();
-        only.beginPath();
-        only.rect(x, y, w, h);
-        only.clip();
-        only.translate(x, y);
-        drawPole(only, at.from, at.to);
-        only.restore();
-      }
-      if (at.behind) {
-        only.globalCompositeOperation = 'destination-out';
-        only.drawImage(image, 0, 0);
-      }
-      // The figure with it. The night keeps its dots off the pole alone: a
-      // line this thin would be lost under them.
-      const canvas = document.createElement('canvas');
-      canvas.width = alone.width;
-      canvas.height = alone.height;
-      const pen = canvas.getContext('2d');
-      pen.drawImage(image, 0, 0);
-      pen.drawImage(alone, 0, 0);
-      this.art.set(path + POLE, canvas);
-      this.art.set(path + POLE + ALONE, alone);
-    }
-  }
-
   // The evening begins: no lantern is lit.
   unlit() {
     for (const lamp of this.round) lamp.thing.kindled = null;
@@ -1020,7 +1018,7 @@ export class People {
 
   // The pole has touched a wick.
   kindle(thing) {
-    thing.kindled = this.hour;
+    thing.kindled = this.when;
   }
 
   // The bell nearest to a spot.
@@ -1039,6 +1037,16 @@ export class People {
 
   toll(bell) {
     if (bell && this.life && !this.quiet) this.life.toll(bell);
+  }
+
+  // The sound of someone's job, heard from where they work: the smith's
+  // hammer coming down. The hours may be hurried; the ear is not.
+  heard(villager, {name, loud = 1}) {
+    if (!this.life || this.quiet) return;
+    const now = performance.now() / 1000;
+    if (now - this.rang < APACE) return;
+    this.rang = now;
+    this.life.hear(name, villager.x, villager.y, loud);
   }
 
   // ---- Getting about ----
@@ -1138,15 +1146,22 @@ export class People {
   // hours, when everyone was in bed, to now, with nobody watching.
   rehearse() {
     const span = ((this.hours.hour - BASE) % 24 + 24) % 24 * HOUR;
+    const from = this.hours.now - span / HOUR;
     this.quiet = true;
+    // The lanterns were lit the evening before, and burn until their morning.
+    for (const lamp of this.round) lamp.thing.kindled = from - ((BASE - LIT) % 24 + 24) % 24;
     for (const villager of this.all) villager.wake(BASE);
-    for (let t = 0; t < span; t += STEP) this.step(Math.min(STEP, span - t), null, (BASE + t / HOUR) % 24);
+    for (let t = 0; t < span; t += STEP) this.step(Math.min(STEP, span - t), null, from + t / HOUR);
     this.tell();
     this.quiet = false;
   }
 
-  // "dt" seconds of the village, for all of them.
-  step(dt, visitor, hour) {
+  // "dt" seconds of the village, for all of them. "when" is the hour,
+  // counted from the first midnight: 27 is three in the morning of the
+  // second day.
+  step(dt, visitor, when) {
+    const hour = (when % 24 + 24) % 24;
+    this.when = when;
     this.hour = hour;
     if (!this.quiet) this.pair();
     for (const villager of this.all) villager.live(dt, visitor, hour);
@@ -1155,14 +1170,15 @@ export class People {
 
   // Two of them have a word when one has come to see the other, or to the
   // spot where the other stands: they turn to each other, and whatever the
-  // one who was there was doing waits. They speak in turn.
+  // one who was there was doing waits. They speak in turn. One of them
+  // turning to the visitor does not end it: it is what they then speak of.
   pair() {
     for (const villager of this.all) villager.partner = null;
     for (const caller of this.all) {
       if (!caller.calling || caller.partner) continue;
       let found = null, least = WORD;
       for (const other of this.all) {
-        if (other === caller || other.inside || other.heed || other.partner || !other.settled || other.alpha < 1) continue;
+        if (other === caller || other.inside || other.partner || !other.settled || other.alpha < 1) continue;
         if (Math.abs(other.z - caller.z) >= APART) continue;
         const far = Math.hypot(other.x - caller.x, other.y - caller.y);
         if (far < least) {
@@ -1190,8 +1206,8 @@ export class People {
 
   update(dt, visitor) {
     this.visitor = visitor;
-    const hour = this.hours ? this.hours.hour : 9;
-    for (let left = dt * (this.hours ? this.hours.rate : 1); left > 1e-9; left -= STEP) this.step(Math.min(STEP, left), visitor, hour);
+    const when = this.hours ? this.hours.now : 9, rate = this.hours ? this.hours.rate : 1;
+    for (let left = dt * rate; left > 1e-9; left -= STEP) this.step(Math.min(STEP, left), visitor, when);
 
     // Those who are having a word: one speaks, then the other.
     for (const villager of this.all) {
@@ -1206,10 +1222,12 @@ export class People {
       if (speaker && Math.floor(before / 0.11) !== Math.floor(villager.chat / 0.11)) this.voice(speaker, visitor, HUM);
     }
 
+    // Whoever is next to the visitor: the one a key speaks to. Not quite
+    // the nearest, when two are as near: the one it was a moment ago.
     let near = null, least = Infinity;
     for (const villager of this.all) {
       if (!villager.attending && !villager.hails) continue;
-      const far = Math.hypot(visitor.x - villager.x, visitor.y - villager.y) + (villager.attending ? 0 : 0.6);
+      const far = Math.hypot(visitor.x - villager.x, visitor.y - villager.y) + (villager.attending ? 0 : 0.6) - (villager === this.near ? NEARER : 0);
       if (far < least) {
         least = far;
         near = villager;
@@ -1221,9 +1239,10 @@ export class People {
     // Whoever walks away is not called back.
     if (!talk.villager.attending) return this.hush();
     // The line is lettered a letter at a time, with a breath at each mark;
-    // the mouth moves for as long as it takes.
+    // the mouth moves for as long as it takes. It is said in the time of
+    // the village: with the clock hurried, so is the line.
     if (talk.shown < talk.text.length) {
-      talk.wait -= dt;
+      talk.wait -= dt * rate;
       while (talk.wait <= 0 && talk.shown < talk.text.length) {
         const letter = talk.text[talk.shown++];
         const more = talk.shown < talk.text.length;
@@ -1232,6 +1251,14 @@ export class People {
       }
     }
     talk.villager.mouth(talk.shown < talk.text.length);
+    // Said, and left up long enough to be read: their day may call them
+    // away now (mind()), and someone who was stopped on their way, or in
+    // the middle of something, goes on with it without being told to.
+    if (talk.shown >= talk.text.length) {
+      talk.rest += dt * rate;
+      talk.over = talk.rest >= READ[0] + READ[1] * talk.text.length;
+      if (talk.over && talk.villager.asked) this.hush();
+    }
   }
 
   // ---- What they say ----
@@ -1258,13 +1285,14 @@ export class People {
     return {about: '', lines: []};
   }
 
-  // The visitor asks: a key, a click, a tap. Someone who was silent says
-  // their next line, stopping for it if they were on their way; a line still
-  // being lettered is finished at once; and when they have said all they
-  // have to say of what they are doing, the bubble closes. Returns true when
-  // there was someone to speak to.
+  // The visitor asks: a click or a tap on someone, or a key, which is for
+  // whoever is next to them now, not for whoever spoke last. Someone who was
+  // silent says their next line, stopping for it if they were on their way;
+  // a line still being lettered is finished at once; and when they have said
+  // all they have to say of what they are doing, the bubble closes. Returns
+  // true when there was someone to speak to.
   speak(villager, hour) {
-    const who = villager || this.talk?.villager || this.near;
+    const who = villager || this.near;
     if (!who) return false;
     if (!who.attending) {
       if (!who.hails || !this.visitor) return false;
@@ -1285,16 +1313,28 @@ export class People {
       this.hush();
       return true;
     }
+    this.say(who, about, lines, talk ? talk.said + 1 : 1);
+    return true;
+  }
+
+  // What someone is called: "The cook".
+  nameOf(villager) {
+    return this.script.people[villager.who]?.name || villager.who;
+  }
+
+  // Someone begins a line: the next of "lines", which are kept under
+  // "about". "said" is how many they have said of those since they were
+  // first asked; "told" is what happened to bring it on, in words, for those
+  // who do not see the picture.
+  say(who, about, lines, said = 1, told = '') {
     const turn = who.turns[about] || 0;
     who.turns[about] = turn + 1;
     this.talk = {
-      villager: who, about,
-      name: this.script.people[who.who]?.name || who.who,
+      villager: who, about, said, told,
+      name: this.nameOf(who),
       text: lines[turn % lines.length],
-      shown: 0, wait: 0.12, voiced: 0,
-      said: talk ? talk.said + 1 : 1
+      shown: 0, wait: 0.12, voiced: 0, rest: 0, over: false
     };
-    return true;
   }
 
   hush() {
@@ -1302,6 +1342,66 @@ export class People {
     this.talk.villager.mouth(false);
     this.talk.villager.released = true; // someone stopped on their way goes on
     this.talk = null;
+  }
+
+  // ---- What they are handed ----
+
+  // Whoever could be handed something now: the one a key speaks to, when
+  // data/lines.json has them say anything of it.
+  get taker() {
+    const who = this.near, theirs = who && this.script.people[who.who];
+    return theirs && this.visitor && (theirs.given || theirs.refused) ? who : null;
+  }
+
+  // What someone makes of a fish of some kind held out to them, as
+  // data/lines.json has it. Under "refused" are their lines for keeping their
+  // paws to themselves: because of what they are doing, by the name their
+  // lines for it are kept under ("home", behind the door; "light", on the
+  // round with the pole), or because of what it is, by its kind, or any
+  // "fish". Under "given", by its kind or for any "fish", are those for
+  // taking it. What they are doing counts before what it is, and its kind
+  // before any fish. Each is a list of lines, or four lists by part of the
+  // day. Returns {taken, about, lines}, or null for someone with nothing to
+  // say of it: nothing is held out to them.
+  answerTo(villager, kind, hour) {
+    const part = this.partOf(hour);
+    const theirs = this.script.people[villager.who] || {};
+    const under = (name, key) => {
+      const kept = theirs[name]?.[key];
+      const lines = Array.isArray(kept) ? kept : kept?.[part];
+      return lines?.length ? {taken: name === 'given', about: `${name} ${key}`, lines} : null;
+    };
+    // The last of their topics is only what they fall back on for a line.
+    for (const doing of villager.topics.slice(0, -1)) {
+      const answer = under('refused', doing);
+      if (answer) return answer;
+    }
+    return under('refused', kind) || under('given', kind) || under('refused', 'fish') || under('given', 'fish');
+  }
+
+  // The visitor holds something out to whoever is next to them, who stops
+  // for it as for a word; a bubble that was open closes. Returns null when
+  // nobody is there to hold it out to, and otherwise who it is, whether they
+  // take it, and "answer", to be called for what they say of it: at once for
+  // someone who will not have it, and for someone who takes it, when it is
+  // in their paws. Until then nothing calls them away.
+  offer(kind, hour) {
+    const who = this.taker;
+    const made = who && this.answerTo(who, kind, hour);
+    if (!made) return null;
+    // Someone stopped on their way goes on by themselves once they have answered.
+    const asked = who.attending ? who.asked : true;
+    this.hush();
+    who.attend(this.visitor, asked);
+    if (made.taken) this.receiver = who;
+    return {
+      villager: who, taken: made.taken,
+      answer: (told = '') => {
+        if (this.receiver === who) this.receiver = null;
+        // Whoever walked away meanwhile is not called back.
+        if (who.attending) this.say(who, made.about, made.lines, 1, told);
+      }
+    };
   }
 
   // A syllable of their voice, heard from where they stand.
@@ -1324,30 +1424,6 @@ function dueAt(plan, hour) {
   let due = plan[plan.length - 1];
   for (const entry of plan) if (entry.from <= hour) due = entry;
   return due;
-}
-
-// The lamplighter's pole, from its foot to its tip, in pixels of a cell:
-// paper between two lines of ink, a white edge around them like the figures
-// have, and at the tip the ferrule and the taper.
-function drawPole(pen, from, to) {
-  const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  pen.save();
-  pen.translate(from[0], from[1]);
-  pen.rotate(Math.atan2(to[1] - from[1], to[0] - from[0]));
-  pen.lineCap = 'round';
-  const stroke = (a, b, width, colour) => {
-    pen.beginPath();
-    pen.moveTo(a, 0);
-    pen.lineTo(b, 0);
-    pen.lineWidth = width;
-    pen.strokeStyle = colour;
-    pen.stroke();
-  };
-  stroke(0, long - 34, 13, '#fff'); stroke(long - 34, long - 14, 17, '#fff'); stroke(long - 14, long, 9, '#fff');
-  stroke(0, long - 34, 8.5, '#111'); stroke(long - 34, long - 14, 12.5, '#111'); stroke(long - 14, long, 4.5, '#111');
-  stroke(1, long - 35, 4, '#fff'); stroke(long - 32, long - 16, 7.5, '#fff');
-  stroke(long - 27.5, long - 27, 2.5, '#111'); stroke(long - 21.5, long - 21, 2.5, '#111');
-  pen.restore();
 }
 
 // Where the light of a lamp is, on its -light.png: the middle of what is lit.

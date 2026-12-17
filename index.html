@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fbf1dd">
 <title>Kurai</title>
-<meta name="description" content="A little harbour village drawn in black ink, where four villagers go about their day and talk to you: a manga RPG made by Claude Code and Codex.">
+<meta name="description" content="A little harbour village drawn in black ink, where you can talk to four villagers and fish from the end of the pier: a manga RPG made by Claude Code and Codex.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kuraikuto.github.io/kurai-rpg/">
 <meta property="og:title" content="Kurai's manga RPG">
-<meta property="og:description" content="A little harbour village drawn in black ink, where four villagers go about their day and talk to you: a manga RPG made by Claude Code and Codex.">
+<meta property="og:description" content="A little harbour village drawn in black ink, where you can talk to four villagers and fish from the end of the pier: a manga RPG made by Claude Code and Codex.">
 <meta property="og:image" content="https://kuraikuto.github.io/kurai-rpg/docs/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -46,6 +46,25 @@
     <path class="cross" d="M21.300 12.300c2 2.400 4.300 4.800 6.900 7.200M28 12.100c-2.500 2.300-4.800 4.800-6.800 7.500"/>
   </svg>
 </button>
+<button id="bag" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <span class="count" aria-hidden="true" hidden></span>
+</button>
+<div id="catch" hidden>
+  <section role="dialog" aria-modal="true" aria-labelledby="catch-title">
+    <button class="shut" type="button" aria-label="Close the bag" title="Close (Esc)">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8.300 8.600c4.800 4.700 9.900 9.800 15.300 15.100M23.900 8.200c-5.300 5-10.400 10.200-15.400 15.600"/></svg>
+    </button>
+    <h2 id="catch-title">Kurai's bag</h2>
+    <canvas class="mouth" aria-hidden="true"></canvas>
+    <p class="total" aria-live="polite"></p>
+    <p class="give" aria-live="polite" hidden></p>
+    <ul class="kinds"></ul>
+    <p class="how">Cast from the end of the pier: F, or a tap on the water. Pull when the float goes under.</p>
+    <p class="hand" hidden>To give one away, stand beside someone who has turned to Kurai: G, or open the bag and press a fish.</p>
+    <p class="lost" hidden>This browser keeps nothing for the page: the bag lasts as long as it stays open.</p>
+  </section>
+</div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

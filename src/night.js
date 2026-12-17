@@ -757,21 +757,25 @@ export class Night {
   // Kurai: a light of their own, around the body, over whatever is behind;
   // then the body itself, which no dot touches.
   shadeWalker(ctx, {actor, pose, x, y}) {
-    const {columns, anchor} = actor.look;
-    const [cell] = cellOf(actor.look);
+    // The cell of the pose, which is not always the walker's square: the
+    // angler's is 800 × 592, with its own ground point (ART.md, Fishing).
+    const columns = pose.columns || actor.look.columns;
+    const anchor = pose.anchor || actor.look.anchor;
+    const [wide, tall] = pose.size || cellOf(actor.look);
     const sheet = this.view.art.get(pose.image);
     const plates = this.plates(sheet);
-    const r = anchor[1] * 0.8;
+    // The light is about the body, whatever is held out from it.
+    const r = actor.look.anchor[1] * 0.8;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = HALO;
-    ctx.drawImage(this.cool, x - r, y - anchor[1] * 0.45 - r, 2 * r, 2 * r);
+    ctx.drawImage(this.cool, x - r, y - actor.look.anchor[1] * 0.45 - r, 2 * r, 2 * r);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     const kx = plates.w / sheet.naturalWidth, ky = plates.h / sheet.naturalHeight;
     ctx.save();
     ctx.translate(x, y);
     if (pose.mirrored) ctx.scale(-1, 1);
-    ctx.drawImage(plates.bare, cell * (pose.cell % columns) * kx, cell * Math.floor(pose.cell / columns) * ky, cell * kx, cell * ky, -anchor[0], -anchor[1], cell, cell);
+    ctx.drawImage(plates.bare, wide * (pose.cell % columns) * kx, tall * Math.floor(pose.cell / columns) * ky, wide * kx, tall * ky, -anchor[0], -anchor[1], wide, tall);
     ctx.restore();
   }
 
@@ -827,11 +831,20 @@ export class Night {
     const alpha = sprite.alpha ?? 1;
     const cut = [sprite.sx * kx, sprite.sy * ky, sprite.w * kx, sprite.h * ky, -sprite.ax, -sprite.ay, sprite.w, sprite.h];
     ctx.save();
+    if (sprite.floor !== undefined) {
+      // As much of it as the view drew.
+      ctx.beginPath();
+      ctx.rect(sprite.left - 8, sprite.floor - 4096, sprite.right - sprite.left + 16, 4096);
+      ctx.clip();
+    }
     ctx.translate(sprite.px, sprite.py);
+    if (sprite.turn) ctx.rotate(sprite.turn);
     ctx.scale(sprite.mirrored ? -size : size, size * (sprite.flat || 1));
     ctx.globalAlpha = alpha;
-    ctx.drawImage(plates.tone, ...cut);
-    const light = this.lightAt(sprite.x, sprite.y) * this.sunk;
+    // What is Kurai's, the float, the catch, the bag, is kept as clear of
+    // the dots as Kurai is.
+    ctx.drawImage(sprite.bare ? plates.bare : plates.tone, ...cut);
+    const light = sprite.bare ? 0 : this.lightAt(sprite.x, sprite.y) * this.sunk;
     if (light > 0.02) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = alpha * light;

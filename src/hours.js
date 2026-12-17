@@ -33,6 +33,7 @@ const ramp = (hour, [from, to]) => {
 export class Hours {
   constructor(hour = 9) {
     this.hour = ((Number(hour) % 24) + 24) % 24 || 0;
+    this.day = 0;         // midnights gone by since the game opened
     this.hurried = false; // true while someone holds the clock's key, or the sun itself
   }
 
@@ -42,7 +43,16 @@ export class Hours {
   }
 
   update(dt) {
-    this.hour = (this.hour + dt * this.rate / HOUR) % 24;
+    const hour = this.hour + dt * this.rate / HOUR;
+    this.day += Math.floor(hour / 24);
+    this.hour = hour % 24;
+  }
+
+  // The hour, counted from the midnight before the game opened: 27 is three
+  // in the morning of the second day. What happened at an hour is dated so,
+  // and yesterday evening is not taken for this one.
+  get now() {
+    return this.day * 24 + this.hour;
   }
 
   // How dark it is: 0 by day, 1 at night.
@@ -64,14 +74,17 @@ export class Hours {
     return this.hour >= on || this.hour < off;
   }
 
-  // Whether a lamp that someone lit at the hour "at" is still burning: it is,
-  // until its turn comes to be put out, the morning after. One lit after
-  // midnight has only what is left of that night.
+  // Whether a lamp that someone lit at the hour "at", counted as "now" is,
+  // is still burning: it is, until its turn comes to be put out, the morning
+  // after. One lit after midnight has only what is left of that night. And
+  // it does not come back on the evening after: someone has to light it.
   burning(at, out) {
     if (!Number.isFinite(at)) return false;
     const off = SNUFFING[0] + out * (SNUFFING[1] - SNUFFING[0]);
-    const lasts = at >= 12 ? off + 24 - at : off - at;
-    return lasts > 0 && (this.hour - at + 24) % 24 < lasts;
+    const hour = (at % 24 + 24) % 24;
+    const lasts = hour >= 12 ? off + 24 - hour : off - hour;
+    const since = this.now - at;
+    return since >= 0 && since < lasts;
   }
 
   // Where the sun or the moon is on its way across the sky: which of the

@@ -197,3 +197,260 @@ body {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* Kurai's bag: the tied bag in the corner under the thumb, with how many
+   fish are in it. Pressing it, or B, opens the bag (src/bag.js). */
+#bag {
+  position: absolute;
+  right: calc(10px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: 60px;
+  height: 60px;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#bag canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#bag .count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 15px;
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  background: var(--paper);
+  font: 700 17px/22px var(--lettering);
+  text-align: center;
+}
+
+#bag:hover,
+#bag:active {
+  background: var(--paper);
+}
+
+#bag:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+#bag.more {
+  animation: more 0.45s ease-out;
+}
+
+/* Someone is there to hand a fish to: the bag stands open, and larger. */
+#bag.giving {
+  width: 78px;
+  height: 78px;
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+}
+
+@keyframes more {
+  30% { transform: translateY(-9px) scale(1.12, 0.94); }
+  60% { transform: translateY(0) scale(0.95, 1.06); }
+}
+
+/* The open bag, over the page: a sheet of the same paper, lettered in the
+   hand of the bubbles. It is as wide as a phone held upright allows, and
+   scrolls when the screen is shorter than what it holds. */
+#catch {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--paper) 62%, transparent);
+  touch-action: manipulation;
+}
+
+#catch[hidden] {
+  display: none;
+}
+
+#catch section {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 400px);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 14px 18px 15px 20px / 18px 14px 20px 15px;
+  background: var(--paper);
+  box-shadow: 5px 6px 0 var(--ink);
+  color: var(--ink);
+  font: 19px/1.35 var(--lettering);
+  text-align: center;
+}
+
+#catch h2 {
+  margin: 2px 44px 0;
+  font: 700 25px/1.25 var(--lettering);
+}
+
+#catch .mouth {
+  display: block;
+  width: min(62%, 220px);
+  height: auto;
+  margin: 2px auto 0;
+}
+
+#catch .total {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 21px;
+}
+
+#catch .kinds {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+#catch .kinds li {
+  display: grid;
+  grid-template-columns: 140px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 6px 2px;
+  border-top: 2px solid var(--ink);
+}
+
+#catch .drawing {
+  display: grid;
+  place-items: center;
+}
+
+#catch .drawing canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#catch .name {
+  font-size: 20px;
+}
+
+#catch .many {
+  font-weight: 700;
+  font-size: 25px;
+  white-space: nowrap;
+}
+
+#catch .how,
+#catch .hand,
+#catch .lost {
+  margin: 10px 4px 0;
+  font-size: 18px;
+}
+
+/* With someone there to hand a fish to (src/giving.js), each kind is a
+   button, drawn as a slip of the same paper lying on the sheet. */
+#catch .give {
+  margin: 8px 4px 0;
+  font-size: 19px;
+}
+
+#catch .kinds.giving li {
+  display: block;
+  min-height: 0;
+  padding: 0 4px 12px 0;
+  border-top: 0;
+}
+
+#catch .kinds button {
+  display: grid;
+  grid-template-columns: 132px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 66px;
+  margin: 0;
+  padding: 6px 12px 6px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 11px 15px 12px 16px / 15px 11px 16px 12px;
+  background: var(--paper);
+  box-shadow: 3px 4px 0 var(--ink);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#catch .kinds button:active {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+#catch .kinds button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+#catch .shut {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#catch .shut svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+#catch .shut:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+@media (max-width: 380px) {
+  #catch .kinds li {
+    grid-template-columns: 118px 1fr auto;
+    gap: 8px;
+  }
+
+  #catch .kinds button {
+    grid-template-columns: 110px 1fr auto;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bag.more {
+    animation: none;
+  }
+}

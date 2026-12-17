@@ -44,6 +44,8 @@ export class Actor {
     this.steps = 0;    // feet put down since the start; the game listens for them
     this.setOff = false; // true in the frame of the first step after standing
     this.touched = new Set(); // the things run into in the last frame
+    this.stance = null;  // a pose given from outside, shown instead of the walk: the angler's (fishing.js)
+    this.busy = false;   // taken up with something, a line in the water: those of the place do not turn to them unasked
   }
 
   // intent: {x, y}, a world direction of length 0 to 1.
@@ -95,8 +97,11 @@ export class Actor {
     if (off > Math.PI / 8 + TURN_SLACK) this.facing = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
   }
 
-  // Which cell of which sheet to draw now.
+  // Which cell of which sheet to draw now. A stance may bring a sheet of
+  // another shape: "size" is then its cell, "anchor" its ground point and
+  // "columns" how many cells it has in a row.
   pose() {
+    if (this.stance) return this.stance;
     const [sheet, mirrored] = sheetOf(this.look, COMPASS[this.facing]);
     const {walk, idle, blink} = this.look;
     let cell;

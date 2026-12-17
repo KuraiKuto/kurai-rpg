@@ -304,6 +304,50 @@ const VOICES = {
     kit.breath(at + 0.01, {from: 2300, glide: [[0.2, 1200]], q: 0.8, peak: 0.13, attack: 0.01, decay: 0.24});
   },
 
+  // The rod through the air, as the line is thrown.
+  swish(kit, at) {
+    kit.breath(at, {from: 900, glide: [[0.16, 3400], [0.3, 1500]], q: 2.2, peak: 0.8, attack: 0.1, decay: 0.2});
+  },
+
+  // The float coming down on the water, or let go by a fish: one small drop.
+  plop(kit, at) {
+    kit.tone(at, {from: near(430), glide: [[0.07, 190]], peak: 0.26, decay: 0.09});
+    kit.breath(at + 0.01, {from: 1900, glide: [[0.12, 1100]], q: 1, peak: 0.07, attack: 0.008, decay: 0.13});
+  },
+
+  // A fish trying the bait: the cork touched, hardly more than a tick.
+  nibble(kit, at) {
+    kit.tone(at, {from: near(980, 0.05), glide: [[0.03, 700]], peak: 0.2, attack: 0.002, decay: 0.045});
+  },
+
+  // The bite: the float pulled under, a deep gulp with air closing over it.
+  // It is the one sound to pull on, and it is told from every other by ear.
+  bite(kit, at) {
+    kit.tone(at, {from: near(310, 0.04), glide: [[0.11, 92]], peak: 0.5, attack: 0.004, decay: 0.2});
+    kit.tone(at + 0.09, {from: near(560, 0.05), glide: [[0.07, 210]], peak: 0.2, attack: 0.004, decay: 0.09});
+    kit.breath(at + 0.02, {from: 1500, glide: [[0.2, 700]], q: 0.9, peak: 0.15, attack: 0.01, decay: 0.2});
+  },
+
+  // Something coming up under the float, in the quiet of the night: two
+  // small bubbles, the second higher.
+  bubble(kit, at) {
+    for (const [after, f] of [[0, near(240, 0.06)], [0.17, near(330, 0.06)]]) {
+      kit.tone(at + after, {from: f, glide: [[0.06, f * 1.7]], peak: 0.32, attack: 0.012, decay: 0.07});
+    }
+  },
+
+  // The catch dropping into the bag: cloth, and something limp and wet in it.
+  drop(kit, at) {
+    kit.tone(at, {from: near(150), glide: [[0.08, 74]], peak: 0.5, attack: 0.004, decay: 0.12});
+    kit.breath(at, {type: 'lowpass', from: near(900, 0.15), glide: [[0.12, 300]], q: 0.7, peak: 0.26, attack: 0.006, decay: 0.12});
+  },
+
+  // A fish put in someone's paws: soft and wet, and gone at once.
+  pat(kit, at) {
+    kit.breath(at, {type: 'lowpass', from: near(1500, 0.12), glide: [[0.07, 520]], q: 0.8, peak: 0.3, attack: 0.004, decay: 0.07});
+    kit.tone(at, {from: near(220), glide: [[0.05, 140]], peak: 0.3, attack: 0.003, decay: 0.07});
+  },
+
   // The cat, asking.
   meow(kit, at) {
     const f = near(560, 0.07);
@@ -365,6 +409,18 @@ const VOICES = {
     kit.tone(at, {from: f, peak: 0.13, attack: 0.002, decay: 1.2});
     kit.tone(at, {from: f * 2.74, peak: 0.05, attack: 0.002, decay: 0.55});
     kit.tone(at, {from: f * 1.003, peak: 0.05, attack: 0.002, decay: 0.9});
+  },
+
+  // The smith's hammer on the anvil: good iron rings. A bright note that
+  // is gone in half a second, two thinner ones above it that leave sooner,
+  // and under them the knock of the blow.
+  clang(kit, at) {
+    const f = near(1240, 0.025);
+    kit.tone(at, {from: f, peak: 0.3, attack: 0.002, decay: 0.48});
+    kit.tone(at, {from: f * 1.506, peak: 0.15, attack: 0.002, decay: 0.3});
+    kit.tone(at, {from: f * 2.34, peak: 0.08, attack: 0.002, decay: 0.15});
+    kit.breath(at, {from: near(2500, 0.1), q: 1.6, peak: 0.34, attack: 0.002, decay: 0.022});
+    kit.tone(at, {from: 230, glide: [[0.05, 130]], peak: 0.32, attack: 0.002, decay: 0.07});
   },
 
   // A syllable of someone speaking: not a word, only the sound of one, as

@@ -56,6 +56,7 @@ const HIDES = 300;    // a drawing this wide and this tall, in source pixels, ca
 const COARSE = 16;    // source pixels for each cell of the grid that remembers where a drawing is opaque
 const FAINT = 0.24;   // how much is left of a drawing while someone walks behind it
 const FADE = 7;       // how briskly it goes faint and comes back, per second
+const VEIL = 1600;    // milliseconds someone stays faint after last covering the angler: longer than a turn of their job
 
 // The side of a step that shows its riser, by the way the flight climbs.
 const RISER = {ne: 'sw', nw: 'se', sw: 'ne', se: 'nw'};
@@ -84,6 +85,7 @@ export class View {
     this.cap = MAX_RATIO;                  // device pixels per CSS pixel, at most
     this.camera = null; // what the centre of the view shows, in source pixels
     this.company = null; // whoever the player is speaking with: the camera then stays close, lookout or not
+    this.watch = null;  // [dx, dy] in source pixels while the player is fishing: the camera stays close too, and leans that far toward the float
     this.width = 0;     // CSS pixels
     this.height = 0;
     this.ratio = 0;     // device pixels per CSS pixel
@@ -124,6 +126,10 @@ export class View {
         paint: (ctx, item) => this.drawSlab(ctx, item)
       };
     });
+
+    // Which tiles are water.
+    this.wet = new Uint8Array(place.width * place.height);
+    for (const item of this.ground) if (item.water) this.wet[item.slab.tile.y * place.width + item.slab.tile.x] = 1;
 
     // The sea moves when the place is alive and all its water lies at one
     // height: it is then left out of the pieces of ground, and drawn under
@@ -183,6 +189,7 @@ export class View {
     // The evening, when the place has its hours and a canvas for the dots.
     this.night = options.hours && options.tone ? new Night(this, options.tone, options.hours, catalog) : null;
     this.pale = new Map(); // drawings in white, for what is drawn on black water
+    this.veils = new Map(); // someone standing in front of the angler → how much of them shows
   }
 
   // Match the canvas to the window. Returns true when something changed.
@@ -254,9 +261,11 @@ export class View {
   // shows, the actor included.
   aim(actor) {
     const [x, y] = project(actor.x, actor.y, actor.z);
-    // Two people speaking are looked at from close by, wherever they stand.
-    const lookout = this.company ? null : this.place.lookoutAt(actor.x, actor.y);
-    if (!lookout) return {x, y: y - FOCUS, scale: this.near};
+    // Two people speaking are looked at from close by, wherever they stand;
+    // and so is someone fishing, with the float in the picture.
+    const lookout = this.company || this.watch ? null : this.place.lookoutAt(actor.x, actor.y);
+    const [leanX, leanY] = this.watch || [0, 0];
+    if (!lookout) return {x: x + leanX, y: y - FOCUS + leanY, scale: this.near};
     const frame = this.frameOf(lookout);
     const {anchor} = actor.look;
     const [cell] = cellOf(actor.look);
@@ -321,15 +330,19 @@ export class View {
     const life = this.life;
     const [ox, oy] = this.origin;
     const walkers = actors.concat(people).map((actor, n) => {
-      const {anchor, radius} = actor.look;
-      const [wide, tall] = cellOf(actor.look);
+      const {radius} = actor.look;
+      const pose = actor.pose();
+      // A pose may have a cell and a ground point of its own: the angler's
+      // is wider than the walker's, for the rod and the line.
+      const anchor = pose.anchor || actor.look.anchor;
+      const [wide, tall] = pose.size || cellOf(actor.look);
       const [x, y] = project(actor.x, actor.y, actor.z).map(value => this.snap(value));
       // A villager at work may be turned over: room is kept on both sides.
       const reach = Math.max(anchor[0], wide - anchor[0]);
       return {
-        actor, pose: actor.pose(), x, y,
+        actor, pose, x, y,
         led: n < actors.length, // the player: followed by the camera, never lost behind a house
-        box: {x0: actor.x, y0: actor.y, x1: actor.x, y1: actor.y, z0: actor.ground, z1: actor.ground + anchor[1] / LEVEL},
+        box: {x0: actor.x, y0: actor.y, x1: actor.x, y1: actor.y, z0: actor.ground, z1: actor.ground + actor.look.anchor[1] / LEVEL},
         left: x - reach, top: y - anchor[1], right: x + reach, bottom: Math.max(y - anchor[1] + tall, y + radius * HALF_W),
         paint: (ctx, item) => this.drawActor(ctx, item)
       };
@@ -396,6 +409,26 @@ export class View {
       item.shown += (target - item.shown) * (1 - Math.exp(-FADE * elapsed));
       if (Math.abs(target - item.shown) < 0.01) item.shown = target;
       else this.fading = true;
+    }
+    // And so does someone standing in front of the player while a line is
+    // out: the angler stays where they are, and must see the float.
+    for (const walker of walkers) {
+      if (walker.led) continue;
+      const after = order.indexOf(walker);
+      const angler = leads.find(lead => lead.actor.stance && order.indexOf(lead) < after);
+      const veil = this.veils.get(walker.actor) || {shown: 1, until: 0};
+      // Someone at work covers them at one moment of the job and not at the
+      // next: they stay faint from one to the other.
+      if (after >= 0 && angler && this.veiled(walker, angler)) veil.until = now + VEIL;
+      const target = angler && now < veil.until ? FAINT : 1;
+      if (veil.shown !== target) {
+        veil.shown += (target - veil.shown) * (1 - Math.exp(-FADE * elapsed));
+        if (Math.abs(target - veil.shown) < 0.01) veil.shown = target;
+        else this.fading = true;
+      }
+      if (veil.shown === 1 && target === 1) this.veils.delete(walker.actor);
+      else this.veils.set(walker.actor, veil);
+      if (veil.shown < 1) walker.pose.alpha = (walker.pose.alpha ?? 1) * veil.shown;
     }
     for (const item of order) item.paint(ctx, item);
     for (const walker of leads) this.drawThrough(ctx, walker, order.slice(order.indexOf(walker) + 1), ox, oy);
@@ -1277,11 +1310,77 @@ export class View {
     sprite.right = sprite.left + sprite.w * size;
     sprite.top = sprite.py - sprite.ay * size * (sprite.flat || 1);
     sprite.bottom = sprite.top + sprite.h * size * (sprite.flat || 1);
+    if (sprite.turn) {
+      // Turned about its point: it may reach as far any way as its furthest corner.
+      const reach = Math.hypot(Math.max(sprite.ax, sprite.w - sprite.ax), Math.max(sprite.ay, sprite.h - sprite.ay)) * size;
+      sprite.left = sprite.px - reach;
+      sprite.right = sprite.px + reach;
+      sprite.top = sprite.py - reach;
+      sprite.bottom = sprite.py + reach;
+    }
     sprite.paint = this.sprite;
     return true;
   }
 
+  // ---- What is seen where ----
+
+  // Whether a point of the water can be seen: no ground stands in front of
+  // it on the picture, the deck of a pier or the wall under it, and no
+  // drawing covers it, a boat or a post.
+  seen(x, y, z) {
+    const [sx, sy] = project(x, y, z);
+    const within = (value, a, b) => value >= Math.min(a, b) && value <= Math.max(a, b);
+    for (const item of this.ground) {
+      const {slab} = item;
+      if (item.water || slab.h <= z || sx < item.left || sx > item.right || sy < item.top || sy > item.bottom) continue;
+      const [u, v] = unproject(sx, sy, slab.h);
+      if (u >= slab.x0 && u <= slab.x1 && v >= slab.y0 && v <= slab.y1) return false;
+      for (const face of slab.faces) {
+        // The point of the wall drawn there: on the line x = x0, or y = y0.
+        const fx = face.side === 'se' ? face.x0 : face.y0 + sx / HALF_W;
+        const fy = face.side === 'se' ? face.x0 - sx / HALF_W : face.y0;
+        const fz = ((fx + fy) * HALF_H - sy) / LEVEL;
+        if (within(fx, face.x0, face.x1) && within(fy, face.y0, face.y1) && fz >= face.bottom && fz <= face.top) return false;
+      }
+    }
+    for (const item of this.standing) {
+      if (!item.thing || item.thing.gone || sx < item.left || sx >= item.right || sy < item.top || sy >= item.bottom) continue;
+      const {width, solid} = this.shapeOf(item.image);
+      const i = Math.floor((item.flipped ? item.right - sx : sx - item.left) / COARSE), j = Math.floor((sy - item.top) / COARSE);
+      if (solid[j * width + i]) return false;
+    }
+    return true;
+  }
+
+  // The point of open water under a point of the window, or null when what
+  // is seen there is not the sea. A click lands on the ground at the height
+  // it is asked for (worldAt): the water lies lower than the pier.
+  waterAt(cssX, cssY) {
+    if (!this.sea) return null;
+    const [x, y] = this.worldAt(cssX, cssY, this.sea.h);
+    return this.open(x, y) ? [x, y] : null;
+  }
+
+  // Whether a point of the sea is water that can be seen: a tile of it, or
+  // the sea that goes on beyond the map toward the viewer.
+  open(x, y) {
+    if (!this.sea) return false;
+    const tx = Math.floor(x), ty = Math.floor(y), {width, height} = this.place;
+    const [sx, sy] = project(x, y, this.sea.h);
+    const wet = tx >= 0 && ty >= 0 && tx < width && ty < height ? this.wet[ty * width + tx] === 1 : this.allSea(sx, sy, sx, sy);
+    return wet && this.seen(x, y, this.sea.h);
+  }
+
   sprite = (ctx, sprite) => {
+    // "floor": a height on the picture below which nothing of it is drawn.
+    // A fish coming out of the water shows as far as it is out of it.
+    const cut = sprite.floor !== undefined;
+    if (cut) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(sprite.left - 8, sprite.floor - 4096, sprite.right - sprite.left + 16, 4096);
+      ctx.clip();
+    }
     const plain = !sprite.mirrored && !sprite.flat && !sprite.turn && (sprite.size || 1) === 1;
     // A ring on the water is drawn like the ripples: white once the sea is black.
     const wet = Boolean(this.life) && sprite.sheet === this.life.effects.ring && this.night && this.night.hours.sea > 0;
@@ -1298,7 +1397,8 @@ export class View {
     // An animal, like a crate, has its lines gone over with a full pen as
     // the dark grows; smoke, leaves and dust are no more than their dots.
     const dark = this.night ? this.night.hours.dark : 0;
-    const lines = dark > 0 && !wet && !this.life?.passing.has(sprite.sheet) ? this.night.linesOf(sprite.image) : null;
+    // What is Kurai's ("bare") is no more printed over than Kurai is, and needs no pen.
+    const lines = dark > 0 && !wet && !sprite.bare && !this.life?.passing.has(sprite.sheet) ? this.night.linesOf(sprite.image) : null;
     if (!plain) {
       ctx.save();
       ctx.translate(sprite.px, sprite.py);
@@ -1315,6 +1415,7 @@ export class View {
     if (!plain) ctx.restore();
     ctx.globalAlpha = 1;
     if (wet) ctx.globalCompositeOperation = 'source-over';
+    if (cut) ctx.restore();
   };
 
   // A drawing with all its ink in white.
@@ -1384,8 +1485,9 @@ export class View {
   // strip of a job); "nudge", a shift that puts the drawing back on its feet;
   // "alpha", less than 1 for someone going through a door.
   drawActor(ctx, {actor, pose, x, y}, marker = true) {
-    const {anchor, radius} = actor.look;
-    const [wide, tall] = cellOf(actor.look);
+    const {radius} = actor.look;
+    const anchor = pose.anchor || actor.look.anchor;
+    const [wide, tall] = pose.size || cellOf(actor.look);
     const columns = pose.columns || actor.look.columns;
     const seen = pose.alpha ?? 1;
     if (seen < 1) ctx.globalAlpha = seen;
@@ -1440,6 +1542,27 @@ export class View {
     return covered >= 2;
   }
 
+  // Whether the drawing of one walker, as it is posed now, covers a good
+  // part of another: the same four points up their body.
+  veiled(walker, lead) {
+    const {pose, actor} = walker;
+    const {width, height, solid} = this.shapeOf(this.art.get(pose.image));
+    const anchor = pose.anchor || actor.look.anchor;
+    const [wide, tall] = pose.size || cellOf(actor.look);
+    const columns = pose.columns || actor.look.columns;
+    const cx = wide * (pose.cell % columns), cy = tall * Math.floor(pose.cell / columns);
+    const high = lead.actor.look.anchor[1];
+    const u = (pose.mirrored ? walker.x - lead.x : lead.x - walker.x) + anchor[0];
+    if (u < 0 || u >= wide) return false;
+    let covered = 0;
+    for (const part of [0.12, 0.36, 0.6, 0.84]) {
+      const v = lead.y - part * high - walker.y + anchor[1];
+      const i = Math.floor((cx + u) / COARSE), j = Math.floor((cy + v) / COARSE);
+      if (v >= 0 && v < tall && i < width && j < height && solid[j * width + i]) covered++;
+    }
+    return covered >= 2;
+  }
+
   // A wall of the ground cannot go faint. What it hides of a walker shows
   // through it instead, as a figure of screentone. "over" is what was drawn
   // after the walker.
@@ -1447,18 +1570,20 @@ export class View {
     const hiding = over.filter(item => item.hides &&
       item.left < walker.right && item.right > walker.left && item.top < walker.bottom && item.bottom > walker.top);
     if (!hiding.length) return;
-    const {anchor} = walker.actor.look;
-    const cell = Math.max(...cellOf(walker.actor.look));
+    // All of the drawing, whatever the shape of its cell and whichever way it is turned.
     const scale = this.scale;
-    const left = Math.floor((walker.x - anchor[0]) * scale), top = Math.floor((walker.y - anchor[1]) * scale);
-    const size = Math.ceil(cell * scale) + 2;
+    const left = Math.floor(walker.left * scale), top = Math.floor(walker.top * scale);
+    const wide = Math.ceil((walker.right - walker.left) * scale) + 2, tall = Math.ceil((walker.bottom - walker.top) * scale) + 2;
     this.scratch ||= [document.createElement('canvas'), document.createElement('canvas')];
     const [figure, cover] = this.scratch.map(canvas => {
-      if (canvas.width !== size) canvas.width = canvas.height = size;
+      if (canvas.width !== wide || canvas.height !== tall) {
+        canvas.width = wide;
+        canvas.height = tall;
+      }
       const pen = canvas.getContext('2d');
       pen.setTransform(1, 0, 0, 1, 0, 0);
       pen.globalCompositeOperation = 'source-over';
-      pen.clearRect(0, 0, size, size);
+      pen.clearRect(0, 0, wide, tall);
       pen.setTransform(scale, 0, 0, scale, -left, -top);
       pen.imageSmoothingQuality = 'high';
       return pen;
@@ -1468,7 +1593,7 @@ export class View {
     // Keep the shape of the walker, filled with dots, only where it is hidden.
     figure.globalCompositeOperation = 'source-in';
     figure.fillStyle = this.tones.figure;
-    figure.fillRect(left / scale, top / scale, size / scale, size / scale);
+    figure.fillRect(left / scale, top / scale, wide / scale, tall / scale);
     figure.globalCompositeOperation = 'destination-in';
     figure.setTransform(1, 0, 0, 1, 0, 0);
     figure.drawImage(cover.canvas, 0, 0);

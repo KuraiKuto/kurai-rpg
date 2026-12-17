@@ -10,6 +10,10 @@ import {Sound} from './sound.js';
 import {Hours} from './hours.js';
 import {People, Villager} from './people.js';
 import {Bubbles} from './bubble.js';
+import {Fishing} from './fishing.js';
+import {Save} from './save.js';
+import {Bag} from './bag.js';
+import {Giving} from './giving.js';
 import {project, screenToWorldDirection} from './iso.js';
 
 const ARRIVE = 0.08; // tiles: close enough to the finger to stop
@@ -18,7 +22,10 @@ const STROLL = 0.45; // of full speed: with Shift held, or with the finger close
 const SOFTEST = 1.5; // device pixels per CSS pixel: never less sharp than this, to keep up
 const CLOSE = 230;   // source pixels from the feet to the finger: nearer than this is a stroll
 const FAR = 430;     // and further than this, full speed
-const SPEAK = ['Space', 'Enter', 'KeyE']; // the keys that speak to someone
+const SPEAK = ['Space', 'Enter', 'KeyE']; // the keys that speak to someone, and fish where nobody is there to speak to
+const ROD = 'KeyF';  // the key that is only for the rod: it casts beside someone who would answer the others
+const BAG = 'KeyB';  // the key that opens the bag, and closes it
+const GIVE = 'KeyG'; // the key that hands a fish from the bag to whoever has turned to Kurai
 
 async function readJson(path) {
   const response = await fetch(path);
@@ -75,6 +82,8 @@ async function start() {
   const place = new Place(preview?.file === wanted ? preview.data : data, catalog);
   const look = catalog.actors.kurai;
   const alive = !query.has('still') && Boolean(catalog.life);
+  // The rod, the float, the fish and the bag (fishing.js), where the place is alive.
+  const tackle = alive && catalog.fishing ? catalog.fishing : null;
   const art = await loadArt([
     ...Actor.sheetsOf(look),
     ...place.things.map(thing => thing.image),
@@ -87,7 +96,8 @@ async function start() {
       return [ground.image, ground.face, ground.step];
     }).filter(Boolean),
     // The animals, the smoke and the leaves, and the lettering of the sounds.
-    ...(alive ? Object.values(catalog.life).flatMap(group => Object.values(group)).map(sheet => sheet?.image).filter(Boolean) : [])
+    ...(alive ? Object.values(catalog.life).flatMap(group => Object.values(group)).map(sheet => sheet?.image).filter(Boolean) : []),
+    ...(tackle ? Fishing.sheetsOf(tackle) : [])
   ]);
 
   const canvas = document.querySelector('#view');
@@ -105,27 +115,88 @@ async function start() {
   const player = new Actor(look, preview?.file === wanted ? preview.at : place.start);
   player.z = player.ground = place.groundAt(player.x, player.y) ?? 0;
 
+  // What Kurai keeps from one day to the next (save.js): the bag. Where the
+  // place has water to fish in, the rod; and the bag wherever Kurai goes.
+  const said = document.querySelector('#said');
+  const save = new Save();
+  const fishing = tackle && view.sea && place.fishing.length ? new Fishing(place, view, life, art, tackle, save, said) : null;
+  if (fishing) fishing.people = people;
+  const bag = tackle ? new Bag(document.querySelector('#bag'), document.querySelector('#catch'), art, tackle, save, () => fishing && fishing.pending) : null;
+  // And what is in the bag can be given to those of the place (giving.js).
+  const giving = bag && people ? new Giving(people, life, art, tackle, save, said) : null;
+
   // A key, or a click or a finger on someone who could answer, on the three
-  // dots over their head or on their bubble, makes them speak.
-  const bubbles = new Bubbles(document.querySelector('#talk'), view, document.querySelector('#said'));
+  // dots over their head or on their bubble, makes them speak. Where one can
+  // fish, the same keys cast the line when nobody is there to answer them,
+  // and F casts it whoever is there; a click or a finger on the water casts
+  // it that way. With the line out, any of them pulls: there is no time to
+  // choose. B opens the bag, and so does a press on it where it stands. G
+  // hands whoever would answer a fish from the bag: the only kind there is
+  // in it, or the one that is pressed in the bag, which G opens to choose.
+  const bubbles = new Bubbles(document.querySelector('#talk'), view, said);
   const hourNow = () => hours ? hours.hour : 9;
-  if (people) {
-    input.claim = (x, y) => {
-      const villager = bubbles.press(x, y);
-      return Boolean(villager) && people.speak(villager, hourNow());
+  if (giving) {
+    // Whoever a fish could be handed to: "the cook".
+    bag.taker = () => {
+      const who = giving.taker;
+      return who ? people.nameOf(who).toLowerCase() : null;
     };
-    addEventListener('keydown', event => {
-      if (!SPEAK.includes(event.code) || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.target instanceof HTMLButtonElement) return; // the key is for the button it is on
-      if (people.speak(null, hourNow())) event.preventDefault();
-    });
+    bag.onGive = kind => {
+      bag.hide();
+      giving.give(kind, player, hourNow());
+    };
   }
+  input.claim = (x, y) => {
+    if (people) {
+      const villager = bubbles.press(x, y);
+      if (villager && people.speak(villager, hourNow())) return true;
+    }
+    if (!fishing) return false;
+    if (!fishing.locked && fishing.onBag(x, y)) {
+      bag.show();
+      return true;
+    }
+    return fishing.press(x, y, player, hourNow());
+  };
+  addEventListener('keydown', event => {
+    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (bag && bag.open) {
+      if (event.code === 'Escape' || event.code === BAG) {
+        bag.hide();
+        event.preventDefault();
+      }
+      return; // the other keys are for the open bag: the one on its cross closes it
+    }
+    if (event.target instanceof HTMLButtonElement) return; // the key is for the button it is on
+    if (event.code === BAG && bag) {
+      bag.show();
+    } else if (event.code === GIVE && giving) {
+      const kinds = giving.kinds;
+      if (!giving.taker) return;
+      if (kinds.length > 1) bag.show();
+      else giving.give(kinds[0], player, hourNow());
+      event.preventDefault();
+    } else if (event.code === ROD || SPEAK.includes(event.code)) {
+      const rod = event.code === ROD;
+      // The line is out: pull. Otherwise speak, or cast.
+      if (fishing && (rod || fishing.locked) && fishing.act(player, hourNow())) event.preventDefault();
+      else if (!rod && people && people.speak(null, hourNow())) event.preventDefault();
+      else if (!rod && fishing && fishing.act(player, hourNow())) event.preventDefault();
+    }
+  });
 
   // Where the player wants to go: a direction in the world, as long as the
   // pace they want, from a stroll to full speed.
   let arrived = false;
   function intent() {
     const keys = input.keys;
+    // Nobody walks with the bag open, or with a line in the water: a key to
+    // walk brings the line in first, and whatever was at it is left.
+    if (bag && bag.open) return {x: 0, y: 0};
+    if (fishing && fishing.locked) {
+      if (keys.x || keys.y) fishing.leave();
+      if (fishing.locked) return {x: 0, y: 0};
+    }
     if (keys.x || keys.y) {
       const pace = input.slow ? STROLL : 1;
       const [x, y] = screenToWorldDirection(keys.x, keys.y);
@@ -285,16 +356,23 @@ async function start() {
     player.update(dt, intent(), place);
     if (people) {
       people.update(dt, player);
-      view.company = people.talk ? people.talk.villager : null;
+      // The camera stays on whoever is speaking, or about to be handed something.
+      view.company = people.talk ? people.talk.villager : giving ? giving.receiver : null;
     }
     if (hours) {
       hours.update(dt);
       showHour();
     }
     if (life) life.update(dt, player);
+    // The line, in seconds of ours however fast the clock is moved.
+    if (fishing) fishing.update(dt, player, hourNow(), people);
+    if (giving) giving.update(dt);
+    if (bag) bag.refresh();
     view.look(player, dt);
     const t1 = performance.now();
-    view.draw([player], people ? people.shown : [], people ? people.props : []);
+    // What a job has left standing, and what is Kurai's: the line, the catch, a fish on its way to someone.
+    const props = [people && people.props, fishing && fishing.sprites, giving && giving.sprites].flatMap(list => list || []);
+    view.draw([player], people ? people.shown : [], props);
     bubbles.draw(people, player, dt);
     keepUp(elapsed, now, t1 - t0, performance.now() - t1);
     requestAnimationFrame(frame);
@@ -302,7 +380,7 @@ async function start() {
   requestAnimationFrame(frame);
 
   // For the console, and for checking the game from outside.
-  window.kurai = {place, player, view, input, life, sound, pace, hours, people, bubbles};
+  window.kurai = {place, player, view, input, life, sound, pace, hours, people, bubbles, fishing, save, bag, giving};
 }
 
 start().catch(error => {

@@ -83,7 +83,31 @@
         "We're closed! …Oh, it's you. Still closed. Sleep well, Kurai.",
         "The pot's banked and so am I. Morning comes early for noodles.",
         "I can hear you out there. Go to bed."
-      ]
+      ],
+      "given": {
+        "sardine": [
+          "A sardine! Into the stock with it. A small one is still one, but don't tell the fisher I said so.",
+          "That's the broth a little deeper tomorrow. Come and taste what you did."
+        ],
+        "conger": [
+          "A conger! That's no stock fish. That's grilled, tonight, and you're eating half.",
+          "Look at the length of it. I'll need the long knife and the long plate."
+        ],
+        "bream": [
+          "A sea bream? For me? …I'm going to have to invent a feast day.",
+          "A bream. The fisher will ask where I got it. I'm going to enjoy not saying."
+        ]
+      },
+      "refused": {
+        "puffer": [
+          "A puffer! No, no. I like my customers. I'd like to keep them.",
+          "Not in my pot, Kurai. Try the smith. Nothing has ever disagreed with the smith."
+        ],
+        "home": [
+          "A fish, through a shut door? Bring it when the curtain's out. I'll want it then.",
+          "We're closed! Keep it cool till morning. I'll open the door for it then."
+        ]
+      }
     },
     "smith": {
       "name": "The smith",
@@ -155,7 +179,31 @@
         "Fire's out. Hammer's down. Come back when you hear ringing.",
         "…I was asleep. I'm going to be again.",
         "Whatever's broken can stay broken till morning."
-      ]
+      ],
+      "given": {
+        "sardine": [
+          "That's a mouthful. Good. I had room for a mouthful.",
+          "Small. I've made nails bigger. …I'll have it anyway."
+        ],
+        "puffer": [
+          "The cook says these can kill you. The cook says that about my cooking, too.",
+          "Round and full of spikes. I've made worse by accident."
+        ],
+        "conger": [
+          "Now that's a fish with some weight to it. It goes over the coals tonight.",
+          "As long as my tongs. And I know what to do with tongs."
+        ],
+        "bream": [
+          "…For me? Nobody ever thanks you for a hinge. Somebody just did.",
+          "A bream! That one I'm not sharing. Don't tell the cook."
+        ]
+      },
+      "refused": {
+        "home": [
+          "…A fish? I'm asleep. My mouth's asleep too.",
+          "Whatever's caught can stay caught till morning."
+        ]
+      }
     },
     "fisher": {
       "name": "The fisher",
@@ -216,7 +264,31 @@
         "Shh. I'm up before the tide.",
         "Net's mended, lamp's low. Good night, Kurai.",
         "If it's about fish, it'll keep till morning."
-      ]
+      ],
+      "given": {
+        "sardine": [
+          "A small one is still one. I'll count it with mine.",
+          "Fish, for a fisher. It's the thought. It's also supper."
+        ],
+        "puffer": [
+          "Ha. Everyone catches one sooner or later. I'll slip it back when you're not looking.",
+          "It puffs up because it's cross. So would you be."
+        ],
+        "conger": [
+          "A conger. You fished that by ear, then. Good ears. Well, look at them.",
+          "Off the bottom, in the dark. You've been listening to me. Nobody does."
+        ],
+        "bream": [
+          "A bream. …So you were on the pier before the gulls. And before me.",
+          "That's the best thing in the water, and you're giving it away. Hm. I'll remember that."
+        ]
+      },
+      "refused": {
+        "home": [
+          "A fish? It'll keep till morning. Fish and news both do.",
+          "Shh. Put it back in the bag. I'm up before the tide."
+        ]
+      }
     },
     "keeper": {
       "name": "The keeper",
@@ -293,7 +365,38 @@
         "The lamps are lit and the bell is rung. That's a day.",
         "Come in the morning. I'll be sweeping, I promise.",
         "Good night, Kurai. Mind the steps going down."
-      ]
+      ],
+      "given": {
+        "sardine": [
+          "For the shrine? Then it will get there. Fish I don't eat on the way up.",
+          "People ask the shrine for small things. It's seldom handed one."
+        ],
+        "puffer": [
+          "A puffer, for the shrine. It will be the roundest thing ever offered there.",
+          "It looks cross. An hour on the offering table calms most things."
+        ],
+        "conger": [
+          "A conger. It's longer than the offering table. It will have to lie in a curve.",
+          "I don't eat fish, Kurai. But the shrine has never refused one, so neither will I."
+        ],
+        "bream": [
+          "A sea bream. That's what one offers on a festival day. …Is it one? It is now.",
+          "Thank you, Kurai. I'll carry it up in both paws, the way I carry the pole."
+        ]
+      },
+      "refused": {
+        "light": [
+          "Both paws are on the pole, Kurai. Ask me when the sun's up.",
+          "Not on the round. I'd end up lighting the fish and offering the lamp."
+        ],
+        "to home": [
+          "All lit, and both paws still full. Bring it up in the morning."
+        ],
+        "home": [
+          "The shrine's asleep too. Bring it in the morning. I'll be sweeping.",
+          "Not through the door, Kurai. An offering ought to see where it's going."
+        ]
+      }
     }
   }
 }

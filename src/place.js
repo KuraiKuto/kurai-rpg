@@ -79,6 +79,10 @@ export class Place {
     // it shows the rectangle "shows", or the whole place for "everything".
     this.lookouts = data.lookouts || [];
 
+    // Where one can fish: standing in the rectangle "from", a line can be
+    // cast on the water around it (fishing.js).
+    this.fishing = data.fishing || [];
+
     // Things standing in the place, and the solid shapes they bring.
     this.things = [];
     this.solids = [];
@@ -163,6 +167,10 @@ export class Place {
 
   lookoutAt(x, y) {
     return this.lookouts.find(({from}) => x >= from[0] && y >= from[1] && x < from[2] && y < from[3]) || null;
+  }
+
+  fishingAt(x, y) {
+    return this.fishing.find(({from}) => x >= from[0] && y >= from[1] && x < from[2] && y < from[3]) || null;
   }
 
   // Height of the ground under a point, in levels, or null where there is none.

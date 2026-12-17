@@ -35,6 +35,14 @@
       "tool": {"sheets": "art/sprites/smith-tool-{facing}.png", "frames": 4, "idle": 0, "blink": 1, "talk": [2, 3]},
       "work": {
         "image": "art/sprites/smith-work.png", "frames": 4, "pace": 0.265,
+        "sound": {"name": "clang", "cell": 2, "loud": 0.75},
+        "stays": {
+          "cell": 3,
+          "shape": [
+            [451, 369.5], [624, 369.5], [624, 524], [453.5, 524], [453.5, 446], [462, 438], [467, 433],
+            [478, 427], [478, 414], [470, 408], [456.5, 401], [456, 397], [451, 388]
+          ]
+        },
         "solid": [{"circle": [0.66, -0.86, 0.36]}]
       }
     },
@@ -65,9 +73,9 @@
           {"cells": [0, 1, 1, 3], "at": 1, "tip": [684, 141]}
         ],
         "miss": 36,
-        "pole": {
-          "se": {"from": [300, 360], "to": [600, 25], "behind": true},
-          "ne": {"from": [250, 500], "to": [560, 175]}
+        "carry": {
+          "sheets": "art/sprites/keeper-pole-{facing}.png",
+          "kept": "art/sprites/keeper-pole-{facing}-mask.png"
         }
       }
     }
@@ -111,6 +119,40 @@
       "ting": {"image": "art/sprites/sfx-ting.png", "anchor": [59.5, 58]},
       "dong": {"image": "art/sprites/sfx-DONG.png", "anchor": [208, 131]}
     }
+  },
+  "fishing": {
+    "angler": {
+      "sheets": "art/sprites/kurai-fish-{action}-{facing}.png",
+      "cell": [800, 592], "anchor": [220, 416], "frames": 4,
+      "cast": 0.2, "wait": 0.32, "pull": 0.18,
+      "float": {"se": [660, 545], "ne": [660, 401]},
+      "lift": {"se": [638, 465], "ne": [638, 321]},
+      "clear": [540, 235]
+    },
+    "float": {
+      "bob": {"image": "art/sprites/fishing-bob.png", "cell": [208, 144], "anchor": [104, 112], "frames": [0, 1, 2, 1], "pace": 0.32},
+      "bite": {"image": "art/sprites/fishing-bite.png", "cell": [208, 144], "anchor": [104, 112], "frames": [0, 1, 2], "pace": 0.14},
+      "splash": {"image": "art/sprites/fishing-splash.png", "cell": [208, 144], "anchor": [104, 112], "frames": [0, 1, 2]}
+    },
+    "bag": {
+      "closed": "art/sprites/catch-bag-closed.png", "open": "art/sprites/catch-bag-open.png", "lip": "art/sprites/catch-bag-lip.png",
+      "cell": [352, 272], "anchor": [176, 252], "mouth": [151, 166], "brim": 230
+    },
+    "flight": {"air": 1.35, "slip": 0.7, "flap": 0.1, "frames": [0, 1, 2, 1]},
+    "catch": {
+      "sardine": {"name": "Sardine", "image": "art/sprites/fish-sardine.png", "cell": [176, 112], "pivot": [47, 57], "moment": 1, "nibbles": [0, 1]},
+      "puffer": {"name": "Puffer", "image": "art/sprites/fish-puffer.png", "cell": [176, 144], "pivot": [51, 73], "moment": 1.1, "nibbles": [0, 2]},
+      "conger": {"name": "Conger eel", "image": "art/sprites/fish-conger.png", "cell": [312, 174], "pivot": [70, 82], "moment": 0.9, "nibbles": [1, 2]},
+      "bream": {"name": "Sea bream", "image": "art/sprites/fish-bream.png", "cell": [400, 256], "pivot": [99, 137], "moment": 0.8, "nibbles": [1, 3]}
+    },
+    "hours": [
+      {"name": "first light", "from": 4, "wait": [3, 7], "bites": {"bream": 5, "sardine": 3, "conger": 2}, "heard": 0.45},
+      {"name": "morning", "from": 6.5, "wait": [3, 8], "bites": {"sardine": 6, "puffer": 2, "bream": 1}},
+      {"name": "day", "from": 11, "wait": [11, 24], "bites": {"puffer": 4, "sardine": 3, "bream": 3}},
+      {"name": "dusk", "from": 17, "wait": [2, 5], "bites": {"sardine": 9, "conger": 1}, "rises": [0.4, 1.1], "leaps": "sardine"},
+      {"name": "night", "from": 19.5, "wait": [6, 13], "bites": {"conger": 6, "sardine": 2, "puffer": 1}, "heard": 0.55}
+    ],
+    "noise": {"planks": "pier-planks", "step": 0.42, "word": 0.5, "cry": 0.3, "ebb": 5, "reach": 9}
   },
   "grounds": {
     "quay-paving": {"image": "art/tiles/quay-paving.png", "face": "art/tiles/quay-wall.png", "step": "art/tiles/stone-step.png", "footstep": "tap"},

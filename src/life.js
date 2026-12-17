@@ -44,6 +44,7 @@ export class Life {
     this.quake = 0;               // what is left of that, 1 to 0
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // then the bell does not shake the picture
     this.ear = {x: 0, y: 0, pace: 0, still: 0};
+    this.listeners = [];          // whoever else hears what is made heard: the fish (fishing.js)
 
     // The sheets of art/sprites, with their drawings loaded.
     const sheets = group => Object.fromEntries(Object.entries(group)
@@ -168,6 +169,7 @@ export class Life {
   }
 
   hear(name, x, y, loud = 1) {
+    for (const listener of this.listeners) listener(name, x, y, loud);
     const far = Math.hypot(x - this.ear.x, y - this.ear.y);
     if (far > NEAR) return;
     const pan = (project(x, y)[0] - project(this.ear.x, this.ear.y)[0]) / 1100;

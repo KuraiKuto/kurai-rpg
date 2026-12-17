@@ -102,7 +102,7 @@ export class Bubbles {
     this.canvas.height = Math.max(1, Math.round(height * ratio));
     this.drawn = false;
     if (this.open) this.open.stale = true;
-    this.keep = [...document.querySelectorAll('#hour, #mute')].filter(button => !button.hidden).map(button => {
+    this.keep = [...document.querySelectorAll('#hour, #mute, #bag')].filter(button => !button.hidden).map(button => {
       const {left, top, right, bottom} = button.getBoundingClientRect();
       return {left: left - 4, top: top - 4, right: right + 4, bottom: bottom + 4};
     });
@@ -154,7 +154,7 @@ export class Bubbles {
       let open = this.open;
       if (!open || open.stale || open.text !== talk.text || open.villager !== talk.villager) {
         open = this.open = this.layout(talk.text, talk.villager, open && open.villager === talk.villager ? open : null);
-        if (this.said) this.said.textContent = `${talk.name}: ${talk.text}`;
+        if (this.said) this.said.textContent = `${talk.told ? talk.told + ' ' : ''}${talk.name}: ${talk.text}`;
       }
       open.age += dt;
       this.speech(open, talk, listener, dt);

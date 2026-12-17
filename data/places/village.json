@@ -44,8 +44,8 @@
       "GGGGeeGGGGGGGGGeeGGGGqqqqqqqqqq~~~~~~~~~",
       "eeeeeeeeeeeeeeeeeGGGGqqqqqqqqqq~~~~~~~~~",
       "eeeeeeeeeeeeeeeeeeeeeeeeeeeeGqq~~~~~~~~~",
-      "GGGGGGGGGGGGGGG//eGGTTTTTTeeGqq~~~~~~~~~",
-      "GGeeeeeeeeeeeeeeeeGGTTTTTTeeGqq~~~~~~~~~",
+      "GGGGGGGGGGGGGGG//eGGTTTGGTeeGqq~~~~~~~~~",
+      "GGeeeeeeeeeeeeeeeeGGTTTGGTeeGqq~~~~~~~~~",
       "GGGGGGGGGGeeGGGGGGGGTTTTTTeeGqq~~~~~~~~~",
       "gggggggggg^^eeeeeeeeqqqqqq^^qqq~~~~~~~~~",
       "ggggggggggggeeeeeeeeqqqqqqqqqqq~~~~~pp~~",
@@ -356,7 +356,7 @@
         {"from": 6.5, "do": "work"},
         {"from": 9.4, "do": "go", "to": "well"},
         {"from": 10.3, "do": "work"},
-        {"from": 11.9, "do": "see", "who": "cook"},
+        {"from": 11.7, "do": "see", "who": "cook"},
         {"from": 13.3, "do": "work"},
         {"from": 15.75, "do": "go", "to": "grocery"},
         {"from": 16.5, "do": "work"},
@@ -370,7 +370,7 @@
       "day": [
         {"from": 4.9, "do": "work"},
         {"from": 11.5, "do": "see", "who": "cook"},
-        {"from": 12.6, "do": "tend", "at": "rack", "say": "tend"},
+        {"from": 13, "do": "tend", "at": "rack", "say": "tend"},
         {"from": 18.6, "do": "see", "who": "cook"},
         {"from": 20.2, "do": "home"}
       ]
@@ -384,8 +384,8 @@
         {"from": 9.5, "do": "go", "to": "grocery"},
         {"from": 10.8, "do": "see", "who": "smith"},
         {"from": 11.8, "do": "work"},
-        {"from": 13.8, "do": "go", "to": "well"},
-        {"from": 14.9, "do": "work"},
+        {"from": 13.5, "do": "go", "to": "well"},
+        {"from": 15.1, "do": "work"},
         {"from": 16.9, "do": "ring", "at": "bell", "times": 3, "say": "dusk bell"},
         {"from": 17.4, "do": "light"},
         {"from": 21.5, "do": "home"}
@@ -396,6 +396,9 @@
     {"name": "the shrine", "from": [1, 1, 9, 9], "shows": [0, 0, 33, 37]},
     {"name": "the bench at the end of the lane", "from": [0, 23, 3, 25], "shows": [0, 22, 22, 40]},
     {"name": "the end of the pier", "from": [36, 29, 38, 33], "shows": [24, 22, 40, 41]}
+  ],
+  "fishing": [
+    {"name": "the end of the pier", "from": [36, 29, 38, 33]}
   ],
   "start": {"x": 27.1, "y": 30.56, "facing": "se"}
 }
